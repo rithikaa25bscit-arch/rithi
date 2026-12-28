@@ -14,29 +14,49 @@ import androidx.compose.ui.platform.LocalContext
 private val LightColors = lightColorScheme(
     primary = FlashaBlue,
     onPrimary = Color.White,
-    secondary = FlashaSky,
+    primaryContainer = FlashaLavender,
+    onPrimaryContainer = Color(0xFF1E1B4B),
+    secondary = FlashaPurple,
     onSecondary = Color.White,
-    tertiary = FlashaIndigo,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
+    tertiary = FlashaViolet,
+    onTertiary = Color.White,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
-    outline = LightOutline
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outline = LightOutline,
+    error = LightError,
+    onError = Color.White,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer
 )
 
 private val DarkColors = darkColorScheme(
-    primary = FlashaBlueDark,
-    onPrimary = Color(0xFF0B1120),
-    secondary = FlashaSky,
-    onSecondary = Color(0xFF0B1120),
-    tertiary = Color(0xFFA5B4FC),
+    primary = DarkPrimary,
+    onPrimary = Color(0xFF091326),
+    primaryContainer = Color(0xFF1E3A8A),
+    onPrimaryContainer = Color(0xFFDBEAFE),
+    secondary = DarkSecondary,
+    onSecondary = Color(0xFF1E1038),
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnSecondaryContainer,
+    tertiary = Color(0xFFC4B5FD),
+    onTertiary = Color(0xFF1E1038),
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
-    outline = DarkOutline
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outline = DarkOutline,
+    error = DarkError,
+    onError = Color(0xFF450A0A),
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer
 )
 
 @Composable
