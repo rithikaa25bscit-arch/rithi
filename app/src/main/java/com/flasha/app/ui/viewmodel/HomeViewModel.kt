@@ -166,10 +166,11 @@ class HomeViewModel(
 
     val uiState: StateFlow<HomeDashboardUiState> = combine(
         vocabRepository.observeAllWords(),
+        sessionPreferences.dailyGoalFlow,
         _searchQuery,
         _selectedChallengeOption,
         _challengeCorrect
-    ) { words, query, selectedOption, isCorrect ->
+    ) { words, dailyGoalTarget, query, selectedOption, isCorrect ->
         val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
         val wordOfDay = if (words.isNotEmpty()) words[dayOfYear % words.size] else null
 
@@ -211,7 +212,7 @@ class HomeViewModel(
             searchQuery = query,
             searchResults = searchResults,
             wordOfDay = wordOfDay,
-            dailyGoalTarget = 8,
+            dailyGoalTarget = dailyGoalTarget.coerceAtLeast(1),
             learnedCount = learnedCount,
             favoriteCount = favoriteCount,
             totalCount = words.size,
