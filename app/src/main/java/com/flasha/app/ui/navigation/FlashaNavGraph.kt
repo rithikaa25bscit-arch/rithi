@@ -32,6 +32,7 @@ import com.flasha.app.ui.components.FlashaBottomBar
 import com.flasha.app.ui.screens.CategoriesScreen
 import com.flasha.app.ui.screens.DailyChallengeScreen
 import com.flasha.app.ui.screens.DictionaryScreen
+import com.flasha.app.ui.screens.FavoritesScreen
 import com.flasha.app.ui.screens.FlashcardsScreen
 import com.flasha.app.ui.screens.ForgotPasswordScreen
 import com.flasha.app.ui.screens.GuestLoginScreen
@@ -106,7 +107,8 @@ fun FlashaNavGraph(
             activeRoute == Route.Categories.path ||
             activeRoute == Route.LearningModes.path ||
             activeRoute == Route.SentenceBuilder.path ||
-            activeRoute == Route.DailyChallenge.path
+            activeRoute == Route.DailyChallenge.path ||
+            activeRoute == Route.Favorites.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -276,7 +278,22 @@ fun FlashaNavGraph(
                         },
                         onOpenDailyChallenge = {
                             navController.navigate(Route.DailyChallenge.path)
+                        },
+                        onOpenFavorites = {
+                            navController.navigate(Route.Favorites.path)
                         }
+                    )
+                }
+
+                composable(Route.Favorites.path) {
+                    FavoritesScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenWordDetail = { wordId ->
+                            navController.navigate(Route.WordDetail.create(wordId))
+                        },
+                        onOpenFlashcards = { navigateToTab(Route.Flashcards.path) },
+                        onOpenQuiz = { navigateToTab(Route.Quiz.path) }
                     )
                 }
 

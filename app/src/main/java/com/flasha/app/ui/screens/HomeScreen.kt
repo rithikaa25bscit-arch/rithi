@@ -92,7 +92,8 @@ fun HomeScreen(
     onOpenCategories: () -> Unit = {},
     onOpenModes: () -> Unit = {},
     onOpenSentenceBuilder: () -> Unit = {},
-    onOpenDailyChallenge: () -> Unit = {}
+    onOpenDailyChallenge: () -> Unit = {},
+    onOpenFavorites: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -315,7 +316,11 @@ fun HomeScreen(
                     // Statistics Grid
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SectionTitle(title = "Your statistics")
+                            SectionTitle(
+                                title = "Your statistics",
+                                actionText = "Favorites",
+                                onAction = onOpenFavorites
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
