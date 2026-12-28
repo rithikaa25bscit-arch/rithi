@@ -401,9 +401,11 @@ fun FlashaNavGraph(
                     ProfileScreen(
                         session = session,
                         profileViewModel = profileViewModel,
+                        homeViewModel = homeViewModel,
                         onNavigateBack = { navigateToTab(Route.Home.path) },
                         onOpenProgress = { navController.navigate(Route.ProgressDashboard.path) },
-                        onOpenAchievements = { navController.navigate(Route.Achievements.path) }
+                        onOpenAchievements = { navController.navigate(Route.Achievements.path) },
+                        onOpenFavorites = { navController.navigate(Route.Favorites.path) }
                     )
                 }
 

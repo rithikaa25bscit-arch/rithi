@@ -32,6 +32,8 @@ class SessionPreferences(private val context: Context) {
         val FLASHCARD_SHUFFLED = booleanPreferencesKey("flashcard_shuffled")
         val LEARNING_MODE = stringPreferencesKey("learning_mode")
         val DIFFICULTY_FILTER = intPreferencesKey("difficulty_filter")
+        val LEARNING_LEVEL = stringPreferencesKey("learning_level")
+        val DAILY_GOAL = intPreferencesKey("daily_goal")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -70,6 +72,14 @@ class SessionPreferences(private val context: Context) {
 
     val difficultyFilterFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.DIFFICULTY_FILTER] ?: 0
+    }
+
+    val learningLevelFlow: Flow<String> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.LEARNING_LEVEL] ?: "Beginner"
+    }
+
+    val dailyGoalFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.DAILY_GOAL] ?: 8
     }
 
     suspend fun saveSession(
@@ -129,6 +139,17 @@ class SessionPreferences(private val context: Context) {
             prefs[Keys.LEARNING_MODE] = modeId
             prefs[Keys.DIFFICULTY_FILTER] = difficultyFilter.coerceIn(0, 3)
             prefs[Keys.FLASHCARD_INDEX] = 0
+        }
+    }
+
+    suspend fun updateProfile(fullName: String, learningLevel: String, dailyGoal: Int) {
+        context.flashaDataStore.edit { prefs ->
+            val cleanName = fullName.trim()
+            if (cleanName.isNotBlank()) {
+                prefs[Keys.FULL_NAME] = cleanName
+            }
+            prefs[Keys.LEARNING_LEVEL] = learningLevel.ifBlank { "Beginner" }
+            prefs[Keys.DAILY_GOAL] = dailyGoal.coerceIn(1, 50)
         }
     }
 }
