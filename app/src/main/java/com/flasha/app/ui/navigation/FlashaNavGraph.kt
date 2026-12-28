@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.flasha.app.ui.components.BottomNavDestination
 import com.flasha.app.ui.components.FlashaBottomBar
+import com.flasha.app.ui.screens.AchievementsScreen
 import com.flasha.app.ui.screens.CategoriesScreen
 import com.flasha.app.ui.screens.DailyChallengeScreen
 import com.flasha.app.ui.screens.DictionaryScreen
@@ -110,7 +111,8 @@ fun FlashaNavGraph(
             activeRoute == Route.SentenceBuilder.path ||
             activeRoute == Route.DailyChallenge.path ||
             activeRoute == Route.Favorites.path ||
-            activeRoute == Route.ProgressDashboard.path
+            activeRoute == Route.ProgressDashboard.path ||
+            activeRoute == Route.Achievements.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -400,12 +402,20 @@ fun FlashaNavGraph(
                         session = session,
                         profileViewModel = profileViewModel,
                         onNavigateBack = { navigateToTab(Route.Home.path) },
-                        onOpenProgress = { navController.navigate(Route.ProgressDashboard.path) }
+                        onOpenProgress = { navController.navigate(Route.ProgressDashboard.path) },
+                        onOpenAchievements = { navController.navigate(Route.Achievements.path) }
                     )
                 }
 
                 composable(Route.ProgressDashboard.path) {
                     ProgressDashboardScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Route.Achievements.path) {
+                    AchievementsScreen(
                         homeViewModel = homeViewModel,
                         onNavigateBack = { navController.popBackStack() }
                     )

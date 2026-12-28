@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +55,8 @@ fun ProfileScreen(
     session: AuthSession,
     profileViewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
-    onOpenProgress: () -> Unit = {}
+    onOpenProgress: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {}
 ) {
     val darkMode by profileViewModel.darkModeEnabled.collectAsStateWithLifecycle()
 
@@ -227,6 +229,12 @@ fun ProfileScreen(
                         text = "View Progress Dashboard",
                         leadingIcon = Icons.AutoMirrored.Rounded.TrendingUp,
                         onClick = onOpenProgress
+                    )
+
+                    FlashaOutlinedButton(
+                        text = "Achievements & Streaks",
+                        leadingIcon = Icons.Rounded.EmojiEvents,
+                        onClick = onOpenAchievements
                     )
 
                     FlashaOutlinedButton(
