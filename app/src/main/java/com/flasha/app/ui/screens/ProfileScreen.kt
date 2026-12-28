@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Storage
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flasha.app.domain.model.AuthSession
 import com.flasha.app.ui.components.FlashaGlassCard
+import com.flasha.app.ui.components.FlashaGradientButton
 import com.flasha.app.ui.components.FlashaGradients
 import com.flasha.app.ui.components.FlashaHeroBanner
 import com.flasha.app.ui.components.FlashaOutlinedButton
@@ -51,7 +53,8 @@ import com.flasha.app.ui.viewmodel.ProfileViewModel
 fun ProfileScreen(
     session: AuthSession,
     profileViewModel: ProfileViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenProgress: () -> Unit = {}
 ) {
     val darkMode by profileViewModel.darkModeEnabled.collectAsStateWithLifecycle()
 
@@ -219,6 +222,12 @@ fun ProfileScreen(
                     }
 
                     Spacer(modifier = Modifier.height(6.dp))
+
+                    FlashaGradientButton(
+                        text = "View Progress Dashboard",
+                        leadingIcon = Icons.AutoMirrored.Rounded.TrendingUp,
+                        onClick = onOpenProgress
+                    )
 
                     FlashaOutlinedButton(
                         text = "Sign out",

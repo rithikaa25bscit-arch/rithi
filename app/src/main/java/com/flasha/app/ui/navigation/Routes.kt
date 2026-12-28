@@ -13,6 +13,7 @@ sealed class Route(val path: String) {
     data object SentenceBuilder : Route("sentence_builder")
     data object DailyChallenge : Route("daily_challenge")
     data object Favorites : Route("favorites")
+    data object ProgressDashboard : Route("progress_dashboard")
     data object Flashcards : Route("flashcards")
     data object Dictionary : Route("dictionary")
     data object WordDetail : Route("word_detail/{wordId}") {

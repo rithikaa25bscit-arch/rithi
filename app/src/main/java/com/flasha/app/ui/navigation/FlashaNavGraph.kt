@@ -41,6 +41,7 @@ import com.flasha.app.ui.screens.LearningModesScreen
 import com.flasha.app.ui.screens.LoginScreen
 import com.flasha.app.ui.screens.OnboardingScreen
 import com.flasha.app.ui.screens.ProfileScreen
+import com.flasha.app.ui.screens.ProgressDashboardScreen
 import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
 import com.flasha.app.ui.screens.SentenceBuilderScreen
@@ -108,7 +109,8 @@ fun FlashaNavGraph(
             activeRoute == Route.LearningModes.path ||
             activeRoute == Route.SentenceBuilder.path ||
             activeRoute == Route.DailyChallenge.path ||
-            activeRoute == Route.Favorites.path
+            activeRoute == Route.Favorites.path ||
+            activeRoute == Route.ProgressDashboard.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -397,7 +399,15 @@ fun FlashaNavGraph(
                     ProfileScreen(
                         session = session,
                         profileViewModel = profileViewModel,
-                        onNavigateBack = { navigateToTab(Route.Home.path) }
+                        onNavigateBack = { navigateToTab(Route.Home.path) },
+                        onOpenProgress = { navController.navigate(Route.ProgressDashboard.path) }
+                    )
+                }
+
+                composable(Route.ProgressDashboard.path) {
+                    ProgressDashboardScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
             }
