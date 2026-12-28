@@ -35,6 +35,7 @@ import com.flasha.app.ui.screens.FlashcardsScreen
 import com.flasha.app.ui.screens.ForgotPasswordScreen
 import com.flasha.app.ui.screens.GuestLoginScreen
 import com.flasha.app.ui.screens.HomeScreen
+import com.flasha.app.ui.screens.LearningModesScreen
 import com.flasha.app.ui.screens.LoginScreen
 import com.flasha.app.ui.screens.OnboardingScreen
 import com.flasha.app.ui.screens.ProfileScreen
@@ -100,7 +101,8 @@ fun FlashaNavGraph(
             }
         } else if (activeRoute in topLevelRoutes ||
             activeRoute == Route.WordDetail.path ||
-            activeRoute == Route.Categories.path
+            activeRoute == Route.Categories.path ||
+            activeRoute == Route.LearningModes.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -261,6 +263,22 @@ fun FlashaNavGraph(
                         },
                         onOpenCategories = {
                             navController.navigate(Route.Categories.path)
+                        },
+                        onOpenModes = {
+                            navController.navigate(Route.LearningModes.path)
+                        }
+                    )
+                }
+
+                composable(Route.LearningModes.path) {
+                    LearningModesScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onStartFlashcards = {
+                            navController.navigate(Route.Flashcards.path) {
+                                popUpTo(Route.Home.path) { saveState = true }
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
@@ -282,7 +300,8 @@ fun FlashaNavGraph(
                 ) {
                     FlashcardsScreen(
                         homeViewModel = homeViewModel,
-                        onNavigateBack = { navigateToTab(Route.Home.path) }
+                        onNavigateBack = { navigateToTab(Route.Home.path) },
+                        onOpenModes = { navController.navigate(Route.LearningModes.path) }
                     )
                 }
 

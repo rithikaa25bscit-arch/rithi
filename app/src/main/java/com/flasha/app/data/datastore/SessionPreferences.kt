@@ -30,6 +30,8 @@ class SessionPreferences(private val context: Context) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val FLASHCARD_INDEX = intPreferencesKey("flashcard_index")
         val FLASHCARD_SHUFFLED = booleanPreferencesKey("flashcard_shuffled")
+        val LEARNING_MODE = stringPreferencesKey("learning_mode")
+        val DIFFICULTY_FILTER = intPreferencesKey("difficulty_filter")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -60,6 +62,14 @@ class SessionPreferences(private val context: Context) {
 
     val flashcardShuffledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.FLASHCARD_SHUFFLED] ?: false
+    }
+
+    val learningModeFlow: Flow<String> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.LEARNING_MODE] ?: "all"
+    }
+
+    val difficultyFilterFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.DIFFICULTY_FILTER] ?: 0
     }
 
     suspend fun saveSession(
@@ -111,6 +121,14 @@ class SessionPreferences(private val context: Context) {
         context.flashaDataStore.edit { prefs ->
             prefs[Keys.FLASHCARD_INDEX] = index.coerceAtLeast(0)
             prefs[Keys.FLASHCARD_SHUFFLED] = shuffled
+        }
+    }
+
+    suspend fun saveLearningMode(modeId: String, difficultyFilter: Int) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.LEARNING_MODE] = modeId
+            prefs[Keys.DIFFICULTY_FILTER] = difficultyFilter.coerceIn(0, 3)
+            prefs[Keys.FLASHCARD_INDEX] = 0
         }
     }
 }

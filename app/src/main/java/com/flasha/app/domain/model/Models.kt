@@ -67,3 +67,22 @@ data class DailyChallenge(
     val options: List<String>,
     val correctMeaning: String
 )
+
+enum class LearningMode(
+    val id: String,
+    val title: String,
+    val subtitle: String
+) {
+    ALL("all", "All Words", "Browse the entire vocabulary deck"),
+    BEGINNER("beginner", "Beginner", "Core everyday words to start strong"),
+    INTERMEDIATE("intermediate", "Intermediate", "Build fluency and precision"),
+    ADVANCED("advanced", "Advanced", "High-impact expressive vocabulary"),
+    DAILY_VOCABULARY("daily", "Daily Vocabulary", "Curated words picked for today"),
+    REVISION("revision", "Revision", "Review words you've already learned"),
+    RANDOM_WORD("random", "Random Word", "Surprise shuffle for active recall");
+
+    companion object {
+        fun fromId(id: String): LearningMode =
+            entries.find { it.id == id } ?: ALL
+    }
+}

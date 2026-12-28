@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flasha.app.domain.model.LearningMode
 import com.flasha.app.domain.model.VocabWord
 import com.flasha.app.ui.components.FlashaGlassCard
 import com.flasha.app.ui.components.FlashaGradientButton
@@ -76,12 +77,17 @@ import kotlin.random.Random
 @Composable
 fun FlashcardsScreen(
     homeViewModel: HomeViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenModes: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
     val savedIndex by homeViewModel.savedFlashcardIndex.collectAsStateWithLifecycle()
     val savedShuffled by homeViewModel.savedFlashcardShuffled.collectAsStateWithLifecycle()
+    val savedModeId by homeViewModel.savedLearningModeId.collectAsStateWithLifecycle()
+    val savedDifficulty by homeViewModel.savedDifficultyFilter.collectAsStateWithLifecycle()
     val (tts, _) = rememberFlashaTts()
+
+    val activeMode = LearningMode.fromId(savedModeId)
 
     var currentIndex by rememberSaveable { mutableIntStateOf(0) }
     var isShuffled by rememberSaveable { mutableStateOf(false) }
@@ -98,11 +104,16 @@ fun FlashcardsScreen(
         }
     }
 
-    val orderedWords = remember(state.allWords, isShuffled, shuffleSeed) {
+    val modeWords = remember(state.allWords, activeMode, savedDifficulty) {
+        homeViewModel.filterWordsForMode(state.allWords, activeMode, savedDifficulty)
+            .ifEmpty { state.allWords }
+    }
+
+    val orderedWords = remember(modeWords, isShuffled, shuffleSeed) {
         if (!isShuffled) {
-            state.allWords
+            modeWords
         } else {
-            state.allWords.shuffled(Random(shuffleSeed))
+            modeWords.shuffled(Random(shuffleSeed))
         }
     }
 
@@ -228,10 +239,11 @@ fun FlashcardsScreen(
                                 )
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.clickable(onClick = onOpenModes)
                                 ) {
                                     Text(
-                                        text = if (isShuffled) "Shuffled • ${currentWord.category}" else currentWord.category,
+                                        text = if (isShuffled) "${activeMode.title} • Shuffled" else "${activeMode.title} • Change",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)

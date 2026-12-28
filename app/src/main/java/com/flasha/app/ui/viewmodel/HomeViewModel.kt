@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.flasha.app.data.datastore.SessionPreferences
 import com.flasha.app.domain.model.CategoryProgress
 import com.flasha.app.domain.model.DailyChallenge
+import com.flasha.app.domain.model.LearningMode
 import com.flasha.app.domain.model.VocabWord
 import com.flasha.app.domain.repository.VocabRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,9 +55,48 @@ class HomeViewModel(
     val savedFlashcardShuffled: StateFlow<Boolean> = sessionPreferences.flashcardShuffledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val savedLearningModeId: StateFlow<String> = sessionPreferences.learningModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LearningMode.ALL.id)
+
+    val savedDifficultyFilter: StateFlow<Int> = sessionPreferences.difficultyFilterFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     fun saveFlashcardProgress(index: Int, shuffled: Boolean) {
         viewModelScope.launch {
             sessionPreferences.saveFlashcardProgress(index, shuffled)
+        }
+    }
+
+    fun selectLearningMode(mode: LearningMode, difficultyFilter: Int) {
+        viewModelScope.launch {
+            sessionPreferences.saveLearningMode(mode.id, difficultyFilter)
+        }
+    }
+
+    fun filterWordsForMode(
+        words: List<VocabWord>,
+        mode: LearningMode,
+        difficultyFilter: Int
+    ): List<VocabWord> {
+        val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val byMode = when (mode) {
+            LearningMode.ALL -> words
+            LearningMode.BEGINNER -> words.filter { it.difficulty == 1 }
+            LearningMode.INTERMEDIATE -> words.filter { it.difficulty == 2 }
+            LearningMode.ADVANCED -> words.filter { it.difficulty == 3 }
+            LearningMode.DAILY_VOCABULARY -> {
+                if (words.isEmpty()) emptyList()
+                else words.sortedBy { (it.id * 29 + dayOfYear) % 97 }.take(8)
+            }
+            LearningMode.REVISION -> words.filter { it.isLearned }
+            LearningMode.RANDOM_WORD -> words.shuffled(java.util.Random(dayOfYear.toLong()))
+        }
+        return if (difficultyFilter in 1..3 &&
+            mode !in setOf(LearningMode.BEGINNER, LearningMode.INTERMEDIATE, LearningMode.ADVANCED)
+        ) {
+            byMode.filter { it.difficulty == difficultyFilter }
+        } else {
+            byMode
         }
     }
 

@@ -89,7 +89,8 @@ fun HomeScreen(
     onOpenDictionary: () -> Unit,
     onOpenQuiz: () -> Unit,
     onOpenWordDetail: (Long) -> Unit = {},
-    onOpenCategories: () -> Unit = {}
+    onOpenCategories: () -> Unit = {},
+    onOpenModes: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -263,7 +264,11 @@ fun HomeScreen(
                     // Quick shortcuts: Flashcards, Dictionary, Quiz
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SectionTitle(title = "Quick shortcuts")
+                            SectionTitle(
+                                title = "Quick shortcuts",
+                                actionText = "Modes",
+                                onAction = onOpenModes
+                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
