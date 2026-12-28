@@ -21,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.flasha.app.ui.components.BottomNavDestination
 import com.flasha.app.ui.components.FlashaBottomBar
 import com.flasha.app.ui.screens.DictionaryScreen
@@ -38,6 +40,7 @@ import com.flasha.app.ui.screens.ProfileScreen
 import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
 import com.flasha.app.ui.screens.SplashScreen
+import com.flasha.app.ui.screens.WordDetailsScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
 import com.flasha.app.ui.viewmodel.DictionaryViewModel
 import com.flasha.app.ui.viewmodel.HomeViewModel
@@ -94,7 +97,7 @@ fun FlashaNavGraph(
                     popUpTo(0) { inclusive = true }
                 }
             }
-        } else if (activeRoute in topLevelRoutes) {
+        } else if (activeRoute in topLevelRoutes || activeRoute == Route.WordDetail.path) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
             }
@@ -248,7 +251,10 @@ fun FlashaNavGraph(
                         onOpenProfile = { navigateToTab(Route.Profile.path) },
                         onOpenFlashcards = { navigateToTab(Route.Flashcards.path) },
                         onOpenDictionary = { navigateToTab(Route.Dictionary.path) },
-                        onOpenQuiz = { navigateToTab(Route.Quiz.path) }
+                        onOpenQuiz = { navigateToTab(Route.Quiz.path) },
+                        onOpenWordDetail = { wordId ->
+                            navController.navigate(Route.WordDetail.create(wordId))
+                        }
                     )
                 }
 
@@ -270,7 +276,28 @@ fun FlashaNavGraph(
                 ) {
                     DictionaryScreen(
                         dictionaryViewModel = dictionaryViewModel,
-                        onNavigateBack = { navigateToTab(Route.Home.path) }
+                        onNavigateBack = { navigateToTab(Route.Home.path) },
+                        onOpenWordDetail = { wordId ->
+                            navController.navigate(Route.WordDetail.create(wordId))
+                        }
+                    )
+                }
+
+                composable(
+                    route = Route.WordDetail.path,
+                    arguments = listOf(
+                        navArgument(Route.WordDetail.ARG_WORD_ID) { type = NavType.LongType }
+                    )
+                ) { backStackEntry ->
+                    val wordId = backStackEntry.arguments?.getLong(Route.WordDetail.ARG_WORD_ID) ?: -1L
+                    WordDetailsScreen(
+                        wordId = wordId,
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onSearchRelatedWord = { related ->
+                            dictionaryViewModel.submitSearch(related)
+                            navigateToTab(Route.Dictionary.path)
+                        }
                     )
                 }
 

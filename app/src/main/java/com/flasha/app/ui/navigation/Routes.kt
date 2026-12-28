@@ -10,6 +10,10 @@ sealed class Route(val path: String) {
     data object Home : Route("home")
     data object Flashcards : Route("flashcards")
     data object Dictionary : Route("dictionary")
+    data object WordDetail : Route("word_detail/{wordId}") {
+        const val ARG_WORD_ID = "wordId"
+        fun create(wordId: Long): String = "word_detail/$wordId"
+    }
     data object Quiz : Route("quiz")
     data object Profile : Route("profile")
 }

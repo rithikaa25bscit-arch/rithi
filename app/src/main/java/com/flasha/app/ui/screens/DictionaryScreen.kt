@@ -86,7 +86,8 @@ import com.flasha.app.ui.viewmodel.DictionaryViewModel
 @Composable
 fun DictionaryScreen(
     dictionaryViewModel: DictionaryViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onOpenWordDetail: (Long) -> Unit = {}
 ) {
     val state by dictionaryViewModel.uiState.collectAsStateWithLifecycle()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -369,7 +370,10 @@ fun DictionaryScreen(
                                 items(wordsInGroup, key = { it.id }) { word ->
                                     DictionaryWordCard(
                                         word = word,
-                                        onClick = { dictionaryViewModel.selectWord(word) },
+                                        onClick = {
+                                            dictionaryViewModel.submitSearch(word.word)
+                                            onOpenWordDetail(word.id)
+                                        },
                                         onToggleFavorite = { dictionaryViewModel.toggleFavorite(word) },
                                         onToggleLearned = { dictionaryViewModel.toggleLearned(word) }
                                     )

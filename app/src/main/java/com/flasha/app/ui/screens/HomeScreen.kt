@@ -87,7 +87,8 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenFlashcards: () -> Unit,
     onOpenDictionary: () -> Unit,
-    onOpenQuiz: () -> Unit
+    onOpenQuiz: () -> Unit,
+    onOpenWordDetail: (Long) -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -233,6 +234,7 @@ fun HomeScreen(
                                             state.searchResults.take(5).forEach { word ->
                                                 CompactWordRow(
                                                     word = word,
+                                                    onClick = { onOpenWordDetail(word.id) },
                                                     onToggleLearned = { homeViewModel.toggleLearned(word) },
                                                     onToggleFavorite = { homeViewModel.toggleFavorite(word) }
                                                 )
@@ -247,11 +249,13 @@ fun HomeScreen(
                     // Word of the Day
                     state.wordOfDay?.let { word ->
                         item {
-                            WordOfDayCard(
-                                word = word,
-                                onToggleLearned = { homeViewModel.toggleLearned(word) },
-                                onToggleFavorite = { homeViewModel.toggleFavorite(word) }
-                            )
+                            Box(modifier = Modifier.clickable { onOpenWordDetail(word.id) }) {
+                                WordOfDayCard(
+                                    word = word,
+                                    onToggleLearned = { homeViewModel.toggleLearned(word) },
+                                    onToggleFavorite = { homeViewModel.toggleFavorite(word) }
+                                )
+                            }
                         }
                     }
 
@@ -389,6 +393,7 @@ fun HomeScreen(
                                     state.continueLearning.forEach { word ->
                                         CompactWordRow(
                                             word = word,
+                                            onClick = { onOpenWordDetail(word.id) },
                                             onToggleLearned = { homeViewModel.toggleLearned(word) },
                                             onToggleFavorite = { homeViewModel.toggleFavorite(word) }
                                         )
@@ -858,10 +863,13 @@ private fun CategoryCard(
 private fun CompactWordRow(
     word: VocabWord,
     onToggleLearned: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onClick: () -> Unit = {}
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, FlashaGradients.cardBorder())
