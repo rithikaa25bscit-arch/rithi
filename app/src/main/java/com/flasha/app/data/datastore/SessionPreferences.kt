@@ -1,0 +1,81 @@
+package com.flasha.app.data.datastore
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.flasha.app.domain.model.AuthSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.flashaDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "flasha_preferences"
+)
+
+class SessionPreferences(private val context: Context) {
+
+    private object Keys {
+        val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
+        val USER_ID = longPreferencesKey("user_id")
+        val FULL_NAME = stringPreferencesKey("full_name")
+        val EMAIL = stringPreferencesKey("email")
+        val REMEMBER_ME = booleanPreferencesKey("remember_me")
+        val DARK_MODE = booleanPreferencesKey("dark_mode")
+    }
+
+    val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
+        val loggedIn = prefs[Keys.IS_LOGGED_IN] ?: false
+        val userId = prefs[Keys.USER_ID]
+        AuthSession(
+            isLoggedIn = loggedIn && userId != null,
+            userId = userId,
+            fullName = prefs[Keys.FULL_NAME].orEmpty(),
+            email = prefs[Keys.EMAIL].orEmpty(),
+            rememberMe = prefs[Keys.REMEMBER_ME] ?: false
+        )
+    }
+
+    val darkModeFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.DARK_MODE] ?: false
+    }
+
+    suspend fun saveSession(
+        userId: Long,
+        fullName: String,
+        email: String,
+        rememberMe: Boolean
+    ) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.IS_LOGGED_IN] = true
+            prefs[Keys.USER_ID] = userId
+            prefs[Keys.FULL_NAME] = fullName
+            prefs[Keys.EMAIL] = email
+            prefs[Keys.REMEMBER_ME] = rememberMe
+        }
+    }
+
+    suspend fun clearSession() {
+        context.flashaDataStore.edit { prefs ->
+            val remember = prefs[Keys.REMEMBER_ME] ?: false
+            val savedEmail = prefs[Keys.EMAIL].orEmpty()
+            prefs[Keys.IS_LOGGED_IN] = false
+            prefs.remove(Keys.USER_ID)
+            prefs.remove(Keys.FULL_NAME)
+            if (!remember) {
+                prefs.remove(Keys.EMAIL)
+            } else {
+                prefs[Keys.EMAIL] = savedEmail
+            }
+        }
+    }
+
+    suspend fun setDarkMode(enabled: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.DARK_MODE] = enabled
+        }
+    }
+}
