@@ -60,8 +60,9 @@ import com.flasha.app.ui.components.FlashaGradientButton
 import com.flasha.app.ui.components.FlashaGradients
 import com.flasha.app.ui.components.FlashaHeroBanner
 import com.flasha.app.ui.components.FlashaOutlinedButton
+import com.flasha.app.ui.components.FlashaPronunciationControls
 import com.flasha.app.ui.components.FlashaResponsiveContainer
-import com.flasha.app.ui.components.rememberFlashaTts
+import com.flasha.app.ui.components.rememberFlashaTtsWithState
 import com.flasha.app.ui.viewmodel.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -74,7 +75,8 @@ fun WordDetailsScreen(
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
     val word = state.allWords.find { it.id == wordId }
-    val (tts, isSpeaking) = rememberFlashaTts()
+    val (tts, ttsState) = rememberFlashaTtsWithState()
+    val isSpeaking = ttsState.isSpeaking
 
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
@@ -199,7 +201,11 @@ fun WordDetailsScreen(
                                             shape = CircleShape,
                                             color = Color.White,
                                             modifier = Modifier.clickable {
-                                                tts.speak(word.word, speechRate = 1.0f)
+                                                if (isSpeaking && ttsState.activeLabel == "Word") {
+                                                    tts.stop()
+                                                } else {
+                                                    tts.speak(word.word, speechRate = ttsState.speechRate, label = "Word")
+                                                }
                                             }
                                         ) {
                                             Row(
@@ -208,7 +214,7 @@ fun WordDetailsScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Icon(
-                                                    imageVector = if (isSpeaking) {
+                                                    imageVector = if (isSpeaking && ttsState.activeLabel == "Word") {
                                                         Icons.Rounded.GraphicEq
                                                     } else {
                                                         Icons.AutoMirrored.Rounded.VolumeUp
@@ -218,7 +224,7 @@ fun WordDetailsScreen(
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                                 Text(
-                                                    text = if (isSpeaking) "Speaking..." else "Listen",
+                                                    text = if (isSpeaking && ttsState.activeLabel == "Word") "Stop" else "Listen",
                                                     style = MaterialTheme.typography.labelLarge.copy(
                                                         fontWeight = FontWeight.Bold
                                                     ),
@@ -231,7 +237,7 @@ fun WordDetailsScreen(
                                             shape = CircleShape,
                                             color = Color.White.copy(alpha = 0.2f),
                                             modifier = Modifier.clickable {
-                                                tts.speak(word.word, speechRate = 0.65f)
+                                                tts.speak(word.word, speechRate = 0.65f, label = "Word")
                                             }
                                         ) {
                                             Row(
@@ -253,6 +259,26 @@ fun WordDetailsScreen(
                                             }
                                         }
                                     }
+                                }
+                            }
+
+                            // Pronunciation studio card: Play/Stop + Speech speed for Word, Definition, Example
+                            FlashaGlassCard(contentPadding = 16.dp, cornerRadius = 20.dp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = "Pronunciation Controls",
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    FlashaPronunciationControls(
+                                        ttsController = tts,
+                                        ttsState = ttsState,
+                                        wordText = word.word,
+                                        definitionText = word.definition.ifBlank { word.meaning },
+                                        exampleText = word.exampleSentence
+                                    )
                                 }
                             }
 
@@ -322,10 +348,24 @@ fun WordDetailsScreen(
                                             )
                                         )
                                         IconButton(
-                                            onClick = { tts.speak(word.exampleSentence, 0.95f) }
+                                            onClick = {
+                                                if (isSpeaking && ttsState.activeLabel == "Example") {
+                                                    tts.stop()
+                                                } else {
+                                                    tts.speak(
+                                                        text = word.exampleSentence,
+                                                        speechRate = ttsState.speechRate,
+                                                        label = "Example"
+                                                    )
+                                                }
+                                            }
                                         ) {
                                             Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                                imageVector = if (isSpeaking && ttsState.activeLabel == "Example") {
+                                                    Icons.Rounded.GraphicEq
+                                                } else {
+                                                    Icons.AutoMirrored.Rounded.VolumeUp
+                                                },
                                                 contentDescription = "Read example",
                                                 tint = MaterialTheme.colorScheme.primary
                                             )
