@@ -56,7 +56,7 @@ fun rememberFlashaTts(): Pair<FlashaTtsController, Boolean> {
                 isSpeaking = false
             }
 
-            @Deprecated("Deprecated in Java")
+            @Suppress("OVERRIDE_DEPRECATION")
             override fun onError(utteranceId: String?) {
                 isSpeaking = false
             }

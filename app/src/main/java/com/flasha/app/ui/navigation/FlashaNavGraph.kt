@@ -29,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.flasha.app.ui.components.BottomNavDestination
 import com.flasha.app.ui.components.FlashaBottomBar
+import com.flasha.app.ui.screens.CategoriesScreen
 import com.flasha.app.ui.screens.DictionaryScreen
 import com.flasha.app.ui.screens.FlashcardsScreen
 import com.flasha.app.ui.screens.ForgotPasswordScreen
@@ -97,7 +98,10 @@ fun FlashaNavGraph(
                     popUpTo(0) { inclusive = true }
                 }
             }
-        } else if (activeRoute in topLevelRoutes || activeRoute == Route.WordDetail.path) {
+        } else if (activeRoute in topLevelRoutes ||
+            activeRoute == Route.WordDetail.path ||
+            activeRoute == Route.Categories.path
+        ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
             }
@@ -252,6 +256,19 @@ fun FlashaNavGraph(
                         onOpenFlashcards = { navigateToTab(Route.Flashcards.path) },
                         onOpenDictionary = { navigateToTab(Route.Dictionary.path) },
                         onOpenQuiz = { navigateToTab(Route.Quiz.path) },
+                        onOpenWordDetail = { wordId ->
+                            navController.navigate(Route.WordDetail.create(wordId))
+                        },
+                        onOpenCategories = {
+                            navController.navigate(Route.Categories.path)
+                        }
+                    )
+                }
+
+                composable(Route.Categories.path) {
+                    CategoriesScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() },
                         onOpenWordDetail = { wordId ->
                             navController.navigate(Route.WordDetail.create(wordId))
                         }

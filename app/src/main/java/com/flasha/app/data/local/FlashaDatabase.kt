@@ -20,7 +20,7 @@ import com.flasha.app.data.local.entity.VocabWordEntity
         VocabWordEntity::class,
         SearchHistoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class FlashaDatabase : RoomDatabase() {

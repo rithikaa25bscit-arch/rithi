@@ -88,7 +88,8 @@ fun HomeScreen(
     onOpenFlashcards: () -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenQuiz: () -> Unit,
-    onOpenWordDetail: (Long) -> Unit = {}
+    onOpenWordDetail: (Long) -> Unit = {},
+    onOpenCategories: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -363,8 +364,8 @@ fun HomeScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 SectionTitle(
                                     title = "Categories",
-                                    actionText = "All words",
-                                    onAction = onOpenDictionary
+                                    actionText = "See all",
+                                    onAction = onOpenCategories
                                 )
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -372,7 +373,7 @@ fun HomeScreen(
                                     items(state.categories, key = { it.name }) { category ->
                                         CategoryCard(
                                             category = category,
-                                            onClick = onOpenDictionary
+                                            onClick = onOpenCategories
                                         )
                                     }
                                 }
