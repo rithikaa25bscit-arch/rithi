@@ -3,6 +3,8 @@ package com.flasha.app.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flasha.app.data.datastore.SessionPreferences
+import com.flasha.app.data.local.dao.SearchHistoryDao
+import com.flasha.app.data.local.dao.VocabDao
 import com.flasha.app.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -11,15 +13,25 @@ import kotlinx.coroutines.launch
 
 class ProfileViewModel(
     private val authRepository: AuthRepository,
-    private val sessionPreferences: SessionPreferences
+    private val sessionPreferences: SessionPreferences,
+    private val vocabDao: VocabDao,
+    private val searchHistoryDao: SearchHistoryDao
 ) : ViewModel() {
 
     val darkModeEnabled: StateFlow<Boolean> = authRepository.darkModeFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = false
-        )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val themeMode: StateFlow<String> = sessionPreferences.themeModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "system")
+
+    val textSize: StateFlow<String> = sessionPreferences.textSizeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "normal")
+
+    val speechSpeed: StateFlow<String> = sessionPreferences.speechSpeedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "normal")
+
+    val notificationsEnabled: StateFlow<Boolean> = sessionPreferences.notificationsEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val learningLevel: StateFlow<String> = sessionPreferences.learningLevelFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "Beginner")
@@ -29,13 +41,55 @@ class ProfileViewModel(
 
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch {
-            authRepository.setDarkMode(enabled)
+            sessionPreferences.setThemeMode(if (enabled) "dark" else "light")
+        }
+    }
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch {
+            sessionPreferences.setThemeMode(mode)
+        }
+    }
+
+    fun setTextSize(size: String) {
+        viewModelScope.launch {
+            sessionPreferences.setTextSize(size)
+        }
+    }
+
+    fun setSpeechSpeed(speed: String) {
+        viewModelScope.launch {
+            sessionPreferences.setSpeechSpeed(speed)
+        }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.setNotificationsEnabled(enabled)
+        }
+    }
+
+    fun setDailyGoal(goal: Int) {
+        viewModelScope.launch {
+            sessionPreferences.setDailyGoal(goal)
         }
     }
 
     fun updateProfile(fullName: String, level: String, goal: Int) {
         viewModelScope.launch {
             sessionPreferences.updateProfile(fullName, level, goal)
+        }
+    }
+
+    fun clearSearchHistory() {
+        viewModelScope.launch {
+            searchHistoryDao.clearAll()
+        }
+    }
+
+    fun resetProgress() {
+        viewModelScope.launch {
+            vocabDao.resetAllProgress()
         }
     }
 

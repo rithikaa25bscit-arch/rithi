@@ -40,4 +40,7 @@ interface VocabDao {
 
     @Query("UPDATE vocab_words SET is_favorite = :favorite WHERE id = :wordId")
     suspend fun setFavorite(wordId: Long, favorite: Boolean)
+
+    @Query("UPDATE vocab_words SET is_learned = 0, last_studied_at = 0")
+    suspend fun resetAllProgress()
 }

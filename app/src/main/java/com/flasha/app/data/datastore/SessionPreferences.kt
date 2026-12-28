@@ -34,6 +34,10 @@ class SessionPreferences(private val context: Context) {
         val DIFFICULTY_FILTER = intPreferencesKey("difficulty_filter")
         val LEARNING_LEVEL = stringPreferencesKey("learning_level")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
+        val THEME_MODE = stringPreferencesKey("theme_mode") // "system", "light", "dark"
+        val TEXT_SIZE = stringPreferencesKey("text_size") // "small", "normal", "large"
+        val SPEECH_SPEED = stringPreferencesKey("speech_speed") // "slow", "normal", "fast"
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -80,6 +84,22 @@ class SessionPreferences(private val context: Context) {
 
     val dailyGoalFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.DAILY_GOAL] ?: 8
+    }
+
+    val themeModeFlow: Flow<String> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.THEME_MODE] ?: "system"
+    }
+
+    val textSizeFlow: Flow<String> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.TEXT_SIZE] ?: "normal"
+    }
+
+    val speechSpeedFlow: Flow<String> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.SPEECH_SPEED] ?: "normal"
+    }
+
+    val notificationsEnabledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.NOTIFICATIONS_ENABLED] ?: true
     }
 
     suspend fun saveSession(
@@ -150,6 +170,37 @@ class SessionPreferences(private val context: Context) {
             }
             prefs[Keys.LEARNING_LEVEL] = learningLevel.ifBlank { "Beginner" }
             prefs[Keys.DAILY_GOAL] = dailyGoal.coerceIn(1, 50)
+        }
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode
+            prefs[Keys.DARK_MODE] = mode == "dark"
+        }
+    }
+
+    suspend fun setTextSize(size: String) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.TEXT_SIZE] = size
+        }
+    }
+
+    suspend fun setSpeechSpeed(speed: String) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.SPEECH_SPEED] = speed
+        }
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setDailyGoal(goal: Int) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.DAILY_GOAL] = goal.coerceIn(1, 50)
         }
     }
 }

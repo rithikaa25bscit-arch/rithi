@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,7 +87,8 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onOpenProgress: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
-    onOpenFavorites: () -> Unit = {}
+    onOpenFavorites: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     val darkMode by profileViewModel.darkModeEnabled.collectAsStateWithLifecycle()
     val learningLevel by profileViewModel.learningLevel.collectAsStateWithLifecycle()
@@ -137,6 +139,13 @@ fun ProfileScreen(
                             imageVector = Icons.Rounded.Edit,
                             contentDescription = "Edit profile",
                             tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

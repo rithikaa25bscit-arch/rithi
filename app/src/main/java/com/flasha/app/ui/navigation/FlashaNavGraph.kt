@@ -46,6 +46,7 @@ import com.flasha.app.ui.screens.ProgressDashboardScreen
 import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
 import com.flasha.app.ui.screens.SentenceBuilderScreen
+import com.flasha.app.ui.screens.SettingsScreen
 import com.flasha.app.ui.screens.SplashScreen
 import com.flasha.app.ui.screens.WordDetailsScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
@@ -112,7 +113,8 @@ fun FlashaNavGraph(
             activeRoute == Route.DailyChallenge.path ||
             activeRoute == Route.Favorites.path ||
             activeRoute == Route.ProgressDashboard.path ||
-            activeRoute == Route.Achievements.path
+            activeRoute == Route.Achievements.path ||
+            activeRoute == Route.Settings.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -405,7 +407,15 @@ fun FlashaNavGraph(
                         onNavigateBack = { navigateToTab(Route.Home.path) },
                         onOpenProgress = { navController.navigate(Route.ProgressDashboard.path) },
                         onOpenAchievements = { navController.navigate(Route.Achievements.path) },
-                        onOpenFavorites = { navController.navigate(Route.Favorites.path) }
+                        onOpenFavorites = { navController.navigate(Route.Favorites.path) },
+                        onOpenSettings = { navController.navigate(Route.Settings.path) }
+                    )
+                }
+
+                composable(Route.Settings.path) {
+                    SettingsScreen(
+                        profileViewModel = profileViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
 

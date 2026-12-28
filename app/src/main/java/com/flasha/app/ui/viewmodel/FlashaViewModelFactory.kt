@@ -26,7 +26,12 @@ class FlashaViewModelFactory(
                 DictionaryViewModel(container.vocabRepository) as T
             }
             modelClass.isAssignableFrom(ProfileViewModel::class.java) -> {
-                ProfileViewModel(container.authRepository, container.sessionPreferences) as T
+                ProfileViewModel(
+                    container.authRepository,
+                    container.sessionPreferences,
+                    container.vocabDao,
+                    container.searchHistoryDao
+                ) as T
             }
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
