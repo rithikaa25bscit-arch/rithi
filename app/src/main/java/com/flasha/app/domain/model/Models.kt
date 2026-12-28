@@ -9,6 +9,7 @@ data class User(
 
 data class AuthSession(
     val isLoggedIn: Boolean = false,
+    val isGuest: Boolean = false,
     val userId: Long? = null,
     val fullName: String = "",
     val email: String = "",

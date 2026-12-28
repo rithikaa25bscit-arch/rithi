@@ -103,6 +103,45 @@ class LocalAuthRepository(
         return AuthResult.Success(Unit)
     }
 
+    override suspend fun continueAsGuest(displayName: String): AuthResult<User> {
+        val guestEmail = "guest@flasha.local"
+        val cleanName = displayName.trim().ifBlank { "Guest Learner" }
+        val existing = userDao.findByEmail(guestEmail)
+
+        val userId = existing?.id ?: run {
+            val randomSalt = PasswordHasher.generateSalt()
+            val lockedHash = PasswordHasher.hashPassword(
+                password = PasswordHasher.generateSalt(),
+                salt = randomSalt
+            )
+            userDao.insertUser(
+                UserEntity(
+                    fullName = cleanName,
+                    email = guestEmail,
+                    passwordHash = lockedHash,
+                    passwordSalt = randomSalt
+                )
+            )
+        }
+
+        sessionPreferences.saveSession(
+            userId = userId,
+            fullName = cleanName,
+            email = "Offline guest mode",
+            rememberMe = false,
+            isGuest = true
+        )
+
+        return AuthResult.Success(
+            User(
+                id = userId,
+                fullName = cleanName,
+                email = "Offline guest mode",
+                createdAt = existing?.createdAt ?: System.currentTimeMillis()
+            )
+        )
+    }
+
     override suspend fun logout() {
         sessionPreferences.clearSession()
     }

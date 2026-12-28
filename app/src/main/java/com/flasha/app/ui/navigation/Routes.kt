@@ -5,6 +5,8 @@ sealed class Route(val path: String) {
     data object Onboarding : Route("onboarding")
     data object Login : Route("login")
     data object Register : Route("register")
+    data object ForgotPassword : Route("forgot_password")
+    data object GuestLogin : Route("guest_login")
     data object Home : Route("home")
     data object Profile : Route("profile")
 }

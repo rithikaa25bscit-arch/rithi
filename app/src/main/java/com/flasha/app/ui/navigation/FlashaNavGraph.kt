@@ -14,6 +14,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.flasha.app.ui.screens.ForgotPasswordScreen
+import com.flasha.app.ui.screens.GuestLoginScreen
 import com.flasha.app.ui.screens.HomeScreen
 import com.flasha.app.ui.screens.LoginScreen
 import com.flasha.app.ui.screens.OnboardingScreen
@@ -39,7 +41,14 @@ fun FlashaNavGraph(
         if (currentRoute == Route.Splash.path) return@LaunchedEffect
 
         if (session.isLoggedIn) {
-            if (currentRoute == Route.Login.path || currentRoute == Route.Register.path || currentRoute == Route.Onboarding.path) {
+            val authRoutes = setOf(
+                Route.Login.path,
+                Route.Register.path,
+                Route.ForgotPassword.path,
+                Route.GuestLogin.path,
+                Route.Onboarding.path
+            )
+            if (currentRoute in authRoutes) {
                 navController.navigate(Route.Home.path) {
                     popUpTo(0) { inclusive = true }
                 }
@@ -117,6 +126,14 @@ fun FlashaNavGraph(
                 onNavigateToRegister = {
                     authViewModel.clearMessages()
                     navController.navigate(Route.Register.path)
+                },
+                onNavigateToForgotPassword = {
+                    authViewModel.clearMessages()
+                    navController.navigate(Route.ForgotPassword.path)
+                },
+                onNavigateToGuestLogin = {
+                    authViewModel.clearMessages()
+                    navController.navigate(Route.GuestLogin.path)
                 }
             )
         }
@@ -127,6 +144,31 @@ fun FlashaNavGraph(
                 onNavigateBackToLogin = {
                     authViewModel.clearMessages()
                     navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Route.ForgotPassword.path) {
+            ForgotPasswordScreen(
+                authViewModel = authViewModel,
+                initialEmail = if (session.rememberMe) session.email else "",
+                onNavigateBackToLogin = {
+                    authViewModel.clearMessages()
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Route.GuestLogin.path) {
+            GuestLoginScreen(
+                authViewModel = authViewModel,
+                onNavigateBackToLogin = {
+                    authViewModel.clearMessages()
+                    navController.popBackStack()
+                },
+                onNavigateToRegister = {
+                    authViewModel.clearMessages()
+                    navController.navigate(Route.Register.path)
                 }
             )
         }

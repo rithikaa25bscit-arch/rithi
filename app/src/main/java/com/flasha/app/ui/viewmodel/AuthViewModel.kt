@@ -145,4 +145,18 @@ class AuthViewModel(
             clearMessages()
         }
     }
+
+    fun continueAsGuest(displayName: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            when (val result = authRepository.continueAsGuest(displayName)) {
+                is AuthResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                }
+                is AuthResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
 }

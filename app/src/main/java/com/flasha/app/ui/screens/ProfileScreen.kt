@@ -111,7 +111,7 @@ fun ProfileScreen(
                                     )
                                 }
                             }
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = session.fullName.ifBlank { "FLASHA User" },
                                     style = MaterialTheme.typography.titleLarge,
@@ -122,6 +122,19 @@ fun ProfileScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White.copy(alpha = 0.85f)
                                 )
+                                if (session.isGuest) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color.White.copy(alpha = 0.2f)
+                                    ) {
+                                        Text(
+                                            text = "Offline Guest Session",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

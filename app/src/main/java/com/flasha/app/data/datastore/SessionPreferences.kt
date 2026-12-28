@@ -20,6 +20,7 @@ class SessionPreferences(private val context: Context) {
 
     private object Keys {
         val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
+        val IS_GUEST = booleanPreferencesKey("is_guest")
         val USER_ID = longPreferencesKey("user_id")
         val FULL_NAME = stringPreferencesKey("full_name")
         val EMAIL = stringPreferencesKey("email")
@@ -30,9 +31,11 @@ class SessionPreferences(private val context: Context) {
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
         val loggedIn = prefs[Keys.IS_LOGGED_IN] ?: false
+        val isGuest = prefs[Keys.IS_GUEST] ?: false
         val userId = prefs[Keys.USER_ID]
         AuthSession(
-            isLoggedIn = loggedIn && userId != null,
+            isLoggedIn = loggedIn && (userId != null || isGuest),
+            isGuest = isGuest,
             userId = userId,
             fullName = prefs[Keys.FULL_NAME].orEmpty(),
             email = prefs[Keys.EMAIL].orEmpty(),
@@ -52,10 +55,12 @@ class SessionPreferences(private val context: Context) {
         userId: Long,
         fullName: String,
         email: String,
-        rememberMe: Boolean
+        rememberMe: Boolean,
+        isGuest: Boolean = false
     ) {
         context.flashaDataStore.edit { prefs ->
             prefs[Keys.IS_LOGGED_IN] = true
+            prefs[Keys.IS_GUEST] = isGuest
             prefs[Keys.USER_ID] = userId
             prefs[Keys.FULL_NAME] = fullName
             prefs[Keys.EMAIL] = email
@@ -68,6 +73,7 @@ class SessionPreferences(private val context: Context) {
             val remember = prefs[Keys.REMEMBER_ME] ?: false
             val savedEmail = prefs[Keys.EMAIL].orEmpty()
             prefs[Keys.IS_LOGGED_IN] = false
+            prefs[Keys.IS_GUEST] = false
             prefs.remove(Keys.USER_ID)
             prefs.remove(Keys.FULL_NAME)
             if (!remember) {

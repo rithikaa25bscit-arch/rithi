@@ -27,6 +27,8 @@ interface AuthRepository {
         newPassword: String
     ): AuthResult<Unit>
 
+    suspend fun continueAsGuest(displayName: String): AuthResult<User>
+
     suspend fun logout()
     suspend fun setDarkMode(enabled: Boolean)
     suspend fun setOnboardingCompleted(completed: Boolean)
