@@ -29,4 +29,5 @@ class AppContainer(context: Context) {
     )
 
     val completedSentenceDao = database.completedSentenceDao()
+    val dailyChallengeDao = database.dailyChallengeDao()
 }

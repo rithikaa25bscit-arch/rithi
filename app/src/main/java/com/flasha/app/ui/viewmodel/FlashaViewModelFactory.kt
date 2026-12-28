@@ -18,7 +18,8 @@ class FlashaViewModelFactory(
                 HomeViewModel(
                     container.vocabRepository,
                     container.sessionPreferences,
-                    container.completedSentenceDao
+                    container.completedSentenceDao,
+                    container.dailyChallengeDao
                 ) as T
             }
             modelClass.isAssignableFrom(DictionaryViewModel::class.java) -> {

@@ -30,6 +30,7 @@ import androidx.navigation.navArgument
 import com.flasha.app.ui.components.BottomNavDestination
 import com.flasha.app.ui.components.FlashaBottomBar
 import com.flasha.app.ui.screens.CategoriesScreen
+import com.flasha.app.ui.screens.DailyChallengeScreen
 import com.flasha.app.ui.screens.DictionaryScreen
 import com.flasha.app.ui.screens.FlashcardsScreen
 import com.flasha.app.ui.screens.ForgotPasswordScreen
@@ -104,7 +105,8 @@ fun FlashaNavGraph(
             activeRoute == Route.WordDetail.path ||
             activeRoute == Route.Categories.path ||
             activeRoute == Route.LearningModes.path ||
-            activeRoute == Route.SentenceBuilder.path
+            activeRoute == Route.SentenceBuilder.path ||
+            activeRoute == Route.DailyChallenge.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -271,7 +273,17 @@ fun FlashaNavGraph(
                         },
                         onOpenSentenceBuilder = {
                             navController.navigate(Route.SentenceBuilder.path)
+                        },
+                        onOpenDailyChallenge = {
+                            navController.navigate(Route.DailyChallenge.path)
                         }
+                    )
+                }
+
+                composable(Route.DailyChallenge.path) {
+                    DailyChallengeScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
 

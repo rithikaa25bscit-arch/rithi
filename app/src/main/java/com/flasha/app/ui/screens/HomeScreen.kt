@@ -91,7 +91,8 @@ fun HomeScreen(
     onOpenWordDetail: (Long) -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenModes: () -> Unit = {},
-    onOpenSentenceBuilder: () -> Unit = {}
+    onOpenSentenceBuilder: () -> Unit = {},
+    onOpenDailyChallenge: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -354,13 +355,20 @@ fun HomeScreen(
                     // Daily Challenge
                     state.dailyChallenge?.let { challenge ->
                         item {
-                            DailyChallengeCard(
-                                challenge = challenge,
-                                selectedOption = state.selectedChallengeOption,
-                                isCorrect = state.challengeAnsweredCorrectly,
-                                onSelect = homeViewModel::submitDailyChallenge,
-                                onRetry = homeViewModel::resetDailyChallenge
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionTitle(
+                                    title = "Daily Challenge",
+                                    actionText = "Full 5-question set",
+                                    onAction = onOpenDailyChallenge
+                                )
+                                DailyChallengeCard(
+                                    challenge = challenge,
+                                    selectedOption = state.selectedChallengeOption,
+                                    isCorrect = state.challengeAnsweredCorrectly,
+                                    onSelect = homeViewModel::submitDailyChallenge,
+                                    onRetry = homeViewModel::resetDailyChallenge
+                                )
+                            }
                         }
                     }
 

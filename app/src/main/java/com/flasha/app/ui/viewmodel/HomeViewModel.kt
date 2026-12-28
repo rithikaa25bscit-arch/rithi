@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flasha.app.data.datastore.SessionPreferences
 import com.flasha.app.data.local.dao.CompletedSentenceDao
+import com.flasha.app.data.local.dao.DailyChallengeDao
 import com.flasha.app.data.local.entity.CompletedSentenceEntity
+import com.flasha.app.data.local.entity.DailyChallengeHistoryEntity
 import com.flasha.app.domain.model.CategoryProgress
 import com.flasha.app.domain.model.DailyChallenge
 import com.flasha.app.domain.model.LearningMode
@@ -16,7 +18,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class HomeDashboardUiState(
@@ -45,8 +50,31 @@ data class HomeDashboardUiState(
 class HomeViewModel(
     private val vocabRepository: VocabRepository,
     private val sessionPreferences: SessionPreferences,
-    private val completedSentenceDao: CompletedSentenceDao
+    private val completedSentenceDao: CompletedSentenceDao,
+    private val dailyChallengeDao: DailyChallengeDao
 ) : ViewModel() {
+
+    val todayDateKey: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    val dailyChallengeHistory: StateFlow<List<DailyChallengeHistoryEntity>> =
+        dailyChallengeDao.observeHistory()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val todayChallengeCompletion: StateFlow<DailyChallengeHistoryEntity?> =
+        dailyChallengeDao.observeByDate(todayDateKey)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun saveDailyChallengeResult(score: Int, totalQuestions: Int) {
+        viewModelScope.launch {
+            dailyChallengeDao.insertIfAbsent(
+                DailyChallengeHistoryEntity(
+                    dateKey = todayDateKey,
+                    score = score,
+                    totalQuestions = totalQuestions
+                )
+            )
+        }
+    }
 
     val completedSentences: StateFlow<List<CompletedSentenceEntity>> =
         completedSentenceDao.observeAll()
