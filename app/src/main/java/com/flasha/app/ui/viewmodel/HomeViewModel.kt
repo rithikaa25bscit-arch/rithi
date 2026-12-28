@@ -2,54 +2,181 @@ package com.flasha.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.flasha.app.domain.model.FlashItem
-import com.flasha.app.domain.repository.AuthRepository
-import com.flasha.app.domain.repository.FlashItemRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.flasha.app.domain.model.CategoryProgress
+import com.flasha.app.domain.model.DailyChallenge
+import com.flasha.app.domain.model.VocabWord
+import com.flasha.app.domain.repository.VocabRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalCoroutinesApi::class)
+data class HomeDashboardUiState(
+    val allWords: List<VocabWord> = emptyList(),
+    val searchQuery: String = "",
+    val searchResults: List<VocabWord> = emptyList(),
+    val wordOfDay: VocabWord? = null,
+    val dailyGoalTarget: Int = 8,
+    val learnedCount: Int = 0,
+    val favoriteCount: Int = 0,
+    val totalCount: Int = 0,
+    val streakDays: Int = 0,
+    val categories: List<CategoryProgress> = emptyList(),
+    val continueLearning: List<VocabWord> = emptyList(),
+    val dailyChallenge: DailyChallenge? = null,
+    val selectedChallengeOption: String? = null,
+    val challengeAnsweredCorrectly: Boolean? = null
+) {
+    val dailyGoalProgress: Float
+        get() = if (dailyGoalTarget == 0) 0f else (learnedCount.toFloat() / dailyGoalTarget.toFloat()).coerceIn(0f, 1f)
+
+    val masteryPercent: Int
+        get() = if (totalCount == 0) 0 else ((learnedCount * 100f) / totalCount).toInt()
+}
+
 class HomeViewModel(
-    private val authRepository: AuthRepository,
-    private val flashItemRepository: FlashItemRepository
+    private val vocabRepository: VocabRepository
 ) : ViewModel() {
 
-    val items: StateFlow<List<FlashItem>> = authRepository.sessionFlow
-        .flatMapLatest { session ->
-            val uid = session.userId
-            if (session.isLoggedIn && uid != null) {
-                flashItemRepository.observeItems(uid)
-            } else {
-                flowOf(emptyList())
+    private val _searchQuery = MutableStateFlow("")
+    private val _selectedChallengeOption = MutableStateFlow<String?>(null)
+    private val _challengeCorrect = MutableStateFlow<Boolean?>(null)
+
+    init {
+        viewModelScope.launch {
+            vocabRepository.ensureSeeded()
+        }
+    }
+
+    val uiState: StateFlow<HomeDashboardUiState> = combine(
+        vocabRepository.observeAllWords(),
+        _searchQuery,
+        _selectedChallengeOption,
+        _challengeCorrect
+    ) { words, query, selectedOption, isCorrect ->
+        val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val wordOfDay = if (words.isNotEmpty()) words[dayOfYear % words.size] else null
+
+        val cleanQuery = query.trim().lowercase()
+        val searchResults = if (cleanQuery.isBlank()) {
+            emptyList()
+        } else {
+            words.filter {
+                it.word.lowercase().contains(cleanQuery) ||
+                    it.meaning.lowercase().contains(cleanQuery) ||
+                    it.category.lowercase().contains(cleanQuery)
             }
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList()
+
+        val learnedCount = words.count { it.isLearned }
+        val favoriteCount = words.count { it.isFavorite }
+
+        val categories = words
+            .groupBy { it.category }
+            .map { (name, list) ->
+                CategoryProgress(
+                    name = name,
+                    totalCount = list.size,
+                    learnedCount = list.count { it.isLearned }
+                )
+            }
+            .sortedBy { it.name }
+
+        val continueLearning = words
+            .filter { !it.isLearned }
+            .sortedWith(compareBy<VocabWord> { it.difficulty }.thenBy { it.word })
+            .take(4)
+
+        val streakDays = computeStreakDays(words)
+        val dailyChallenge = buildDailyChallenge(words, dayOfYear)
+
+        HomeDashboardUiState(
+            allWords = words,
+            searchQuery = query,
+            searchResults = searchResults,
+            wordOfDay = wordOfDay,
+            dailyGoalTarget = 8,
+            learnedCount = learnedCount,
+            favoriteCount = favoriteCount,
+            totalCount = words.size,
+            streakDays = streakDays,
+            categories = categories,
+            continueLearning = continueLearning,
+            dailyChallenge = dailyChallenge,
+            selectedChallengeOption = selectedOption,
+            challengeAnsweredCorrectly = isCorrect
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HomeDashboardUiState()
+    )
 
-    fun addItem(userId: Long, title: String, description: String) {
-        if (title.isBlank()) return
+    fun onSearchQueryChange(value: String) {
+        _searchQuery.value = value
+    }
+
+    fun toggleLearned(word: VocabWord) {
         viewModelScope.launch {
-            flashItemRepository.addItem(userId, title, description)
+            vocabRepository.setLearned(word.id, !word.isLearned)
         }
     }
 
-    fun toggleCompleted(item: FlashItem) {
+    fun toggleFavorite(word: VocabWord) {
         viewModelScope.launch {
-            flashItemRepository.toggleCompleted(item.id, !item.isCompleted)
+            vocabRepository.setFavorite(word.id, !word.isFavorite)
         }
     }
 
-    fun deleteItem(itemId: Long) {
-        viewModelScope.launch {
-            flashItemRepository.deleteItem(itemId)
+    fun submitDailyChallenge(option: String) {
+        val challenge = uiState.value.dailyChallenge ?: return
+        val correct = option == challenge.correctMeaning
+        _selectedChallengeOption.value = option
+        _challengeCorrect.value = correct
+        if (correct && !challenge.word.isLearned) {
+            viewModelScope.launch {
+                vocabRepository.setLearned(challenge.word.id, true)
+            }
         }
+    }
+
+    fun resetDailyChallenge() {
+        _selectedChallengeOption.value = null
+        _challengeCorrect.value = null
+    }
+
+    private fun computeStreakDays(words: List<VocabWord>): Int {
+        val studiedTimestamps = words.map { it.lastStudiedAt }.filter { it > 0L }
+        if (studiedTimestamps.isEmpty()) return 0
+        val today = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis())
+        val uniqueDays = studiedTimestamps.map { TimeUnit.MILLISECONDS.toDays(it) }.toSet()
+        var streak = 0
+        var day = today
+        while (uniqueDays.contains(day)) {
+            streak++
+            day--
+        }
+        return if (streak == 0 && uniqueDays.isNotEmpty()) 1 else streak
+    }
+
+    private fun buildDailyChallenge(words: List<VocabWord>, dayOfYear: Int): DailyChallenge? {
+        if (words.size < 4) return null
+        val candidates = words.filter { !it.isLearned }.ifEmpty { words }
+        val target = candidates[dayOfYear % candidates.size]
+        val distractors = words
+            .filter { it.id != target.id }
+            .sortedBy { (it.id * 31 + dayOfYear) % 97 }
+            .take(3)
+            .map { it.meaning }
+        val options = (distractors + target.meaning).sortedBy { it.hashCode() xor dayOfYear }
+        return DailyChallenge(
+            word = target,
+            options = options,
+            correctMeaning = target.meaning
+        )
     }
 }

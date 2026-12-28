@@ -1,9 +1,11 @@
 package com.flasha.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,351 +17,870 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.NoteAdd
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flasha.app.domain.model.AuthSession
-import com.flasha.app.domain.model.FlashItem
+import com.flasha.app.domain.model.CategoryProgress
+import com.flasha.app.domain.model.DailyChallenge
+import com.flasha.app.domain.model.VocabWord
 import com.flasha.app.ui.components.FlashaGlassCard
 import com.flasha.app.ui.components.FlashaGradients
 import com.flasha.app.ui.components.FlashaHeroBanner
 import com.flasha.app.ui.components.FlashaResponsiveContainer
-import com.flasha.app.ui.components.FlashaTextField
+import com.flasha.app.ui.theme.FlashaBlue
+import com.flasha.app.ui.theme.FlashaPurple
+import com.flasha.app.ui.theme.FlashaViolet
 import com.flasha.app.ui.viewmodel.HomeViewModel
+import java.util.Calendar
 
-private enum class ItemFilter(val label: String) {
-    ALL("All"),
-    ACTIVE("Active"),
-    DONE("Done")
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     session: AuthSession,
     homeViewModel: HomeViewModel,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    onOpenFlashcards: () -> Unit,
+    onOpenDictionary: () -> Unit,
+    onOpenQuiz: () -> Unit
 ) {
-    val items by homeViewModel.items.collectAsStateWithLifecycle()
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    var selectedFilter by rememberSaveable { mutableStateOf(ItemFilter.ALL) }
+    val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
-    val completedCount = items.count { it.isCompleted }
-    val targetProgress = if (items.isEmpty()) 0f else completedCount.toFloat() / items.size.toFloat()
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 500),
-        label = "workspaceProgress"
-    )
-
-    val filteredItems = when (selectedFilter) {
-        ItemFilter.ALL -> items
-        ItemFilter.ACTIVE -> items.filter { !it.isCompleted }
-        ItemFilter.DONE -> items.filter { it.isCompleted }
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 5..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            in 17..21 -> "Good evening"
+            else -> "Welcome back"
+        }
     }
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(FlashaGradients.badge),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Bolt,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Text("FLASHA", fontWeight = FontWeight.ExtraBold)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenProfile) {
-                        Icon(
-                            imageVector = Icons.Rounded.AccountCircle,
-                            contentDescription = "Profile",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                shape = RoundedCornerShape(16.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add item")
-            }
-        }
-    ) { innerPadding ->
+    val displayName = session.fullName
+        .trim()
+        .split(" ")
+        .firstOrNull()
+        .orEmpty()
+        .ifBlank { "Learner" }
+
+    val initials = session.fullName
+        .trim()
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifBlank { "F" }
+
+    val animatedGoal by animateFloatAsState(
+        targetValue = state.dailyGoalProgress,
+        animationSpec = tween(durationMillis = 550),
+        label = "dailyGoalProgress"
+    )
+
+    Scaffold(containerColor = Color.Transparent) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FlashaGradients.screenBackground())
                 .padding(innerPadding)
         ) {
-            FlashaResponsiveContainer(maxWidth = 640.dp) {
+            FlashaResponsiveContainer(maxWidth = 680.dp) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    item {
-                        FlashaHeroBanner {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column {
-                                        Text(
-                                            text = "Welcome back,",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White.copy(alpha = 0.8f)
-                                        )
-                                        Text(
-                                            text = session.fullName.ifBlank { "Creator" },
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = Color.White
-                                        )
-                                    }
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color.White.copy(alpha = 0.18f)
-                                    ) {
-                                        Text(
-                                            text = "${(animatedProgress * 100).toInt()}%",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = Color.White,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-
-                                LinearProgressIndicator(
-                                    progress = { animatedProgress },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(99.dp)),
-                                    color = Color.White,
-                                    trackColor = Color.White.copy(alpha = 0.24f)
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    StatPill(label = "Total", value = "${items.size}")
-                                    StatPill(label = "Active", value = "${items.size - completedCount}")
-                                    StatPill(label = "Done", value = "$completedCount")
-                                }
-                            }
-                        }
-                    }
-
+                    // Header: Greeting + Avatar
                     item {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ItemFilter.entries.forEach { filter ->
-                                FilterChip(
-                                    selected = selectedFilter == filter,
-                                    onClick = { selectedFilter = filter },
-                                    label = { Text(filter.label) },
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (filteredItems.isEmpty()) {
-                        item {
-                            FlashaGlassCard(
-                                contentPadding = 28.dp,
-                                modifier = Modifier.padding(top = 8.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AutoAwesome,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = if (items.isEmpty()) {
-                                            "No items yet"
-                                        } else {
-                                            "Nothing in ${selectedFilter.label}"
-                                        },
-                                        style = MaterialTheme.typography.titleMedium
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bolt,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Tap + to create a note or task saved locally with Room.",
+                                        text = "$greeting,",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                Text(
+                                    text = displayName,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(FlashaGradients.badge)
+                                    .clickable(onClick = onOpenProfile),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = initials,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = Color.White
+                                )
                             }
                         }
-                    } else {
-                        items(filteredItems, key = { it.id }) { item ->
-                            FlashItemCard(
-                                item = item,
-                                modifier = Modifier.animateItem(),
-                                onToggle = { homeViewModel.toggleCompleted(item) },
-                                onDelete = { homeViewModel.deleteItem(item.id) }
+                    }
+
+                    // Dictionary search bar
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = state.searchQuery,
+                                onValueChange = homeViewModel::onSearchQueryChange,
+                                placeholder = { Text("Search dictionary, meaning, or category...") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = "Search",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                trailingIcon = {
+                                    if (state.searchQuery.isNotBlank()) {
+                                        IconButton(onClick = { homeViewModel.onSearchQueryChange("") }) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Clear,
+                                                contentDescription = "Clear search"
+                                            )
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            AnimatedVisibility(visible = state.searchQuery.isNotBlank()) {
+                                FlashaGlassCard(contentPadding = 12.dp, cornerRadius = 18.dp) {
+                                    if (state.searchResults.isEmpty()) {
+                                        Text(
+                                            text = "No matching words found for \"${state.searchQuery}\".",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(8.dp)
+                                        )
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            state.searchResults.take(5).forEach { word ->
+                                                CompactWordRow(
+                                                    word = word,
+                                                    onToggleLearned = { homeViewModel.toggleLearned(word) },
+                                                    onToggleFavorite = { homeViewModel.toggleFavorite(word) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Word of the Day
+                    state.wordOfDay?.let { word ->
+                        item {
+                            WordOfDayCard(
+                                word = word,
+                                onToggleLearned = { homeViewModel.toggleLearned(word) },
+                                onToggleFavorite = { homeViewModel.toggleFavorite(word) }
                             )
                         }
                     }
 
+                    // Quick shortcuts: Flashcards, Dictionary, Quiz
                     item {
-                        Spacer(modifier = Modifier.height(72.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionTitle(title = "Quick shortcuts")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ShortcutCard(
+                                    title = "Flashcards",
+                                    subtitle = "${state.totalCount - state.learnedCount} due",
+                                    icon = Icons.Rounded.Style,
+                                    gradientColors = listOf(Color(0xFF2563EB), Color(0xFF4F46E5)),
+                                    onClick = onOpenFlashcards,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ShortcutCard(
+                                    title = "Dictionary",
+                                    subtitle = "${state.totalCount} words",
+                                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                                    gradientColors = listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)),
+                                    onClick = onOpenDictionary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ShortcutCard(
+                                    title = "Quiz",
+                                    subtitle = "Practice",
+                                    icon = Icons.Rounded.Quiz,
+                                    gradientColors = listOf(Color(0xFF7C3AED), Color(0xFF9333EA)),
+                                    onClick = onOpenQuiz,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // Daily Goal
+                    item {
+                        DailyGoalCard(
+                            learned = state.learnedCount,
+                            target = state.dailyGoalTarget,
+                            progress = animatedGoal
+                        )
+                    }
+
+                    // Statistics Grid
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SectionTitle(title = "Your statistics")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                StatCard(
+                                    label = "Learned",
+                                    value = "${state.learnedCount}",
+                                    icon = Icons.Rounded.CheckCircle,
+                                    tint = FlashaBlue,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatCard(
+                                    label = "Saved",
+                                    value = "${state.favoriteCount}",
+                                    icon = Icons.Rounded.Bookmark,
+                                    tint = FlashaPurple,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatCard(
+                                    label = "Streak",
+                                    value = "${state.streakDays}d",
+                                    icon = Icons.Rounded.LocalFireDepartment,
+                                    tint = Color(0xFFEA580C),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatCard(
+                                    label = "Mastery",
+                                    value = "${state.masteryPercent}%",
+                                    icon = Icons.Rounded.EmojiEvents,
+                                    tint = FlashaViolet,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    // Daily Challenge
+                    state.dailyChallenge?.let { challenge ->
+                        item {
+                            DailyChallengeCard(
+                                challenge = challenge,
+                                selectedOption = state.selectedChallengeOption,
+                                isCorrect = state.challengeAnsweredCorrectly,
+                                onSelect = homeViewModel::submitDailyChallenge,
+                                onRetry = homeViewModel::resetDailyChallenge
+                            )
+                        }
+                    }
+
+                    // Categories
+                    if (state.categories.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SectionTitle(
+                                    title = "Categories",
+                                    actionText = "All words",
+                                    onAction = onOpenDictionary
+                                )
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    items(state.categories, key = { it.name }) { category ->
+                                        CategoryCard(
+                                            category = category,
+                                            onClick = onOpenDictionary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Continue Learning
+                    if (state.continueLearning.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SectionTitle(
+                                    title = "Continue learning",
+                                    actionText = "Study cards",
+                                    onAction = onOpenFlashcards
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    state.continueLearning.forEach { word ->
+                                        CompactWordRow(
+                                            word = word,
+                                            onToggleLearned = { homeViewModel.toggleLearned(word) },
+                                            onToggleFavorite = { homeViewModel.toggleFavorite(word) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
             }
         }
     }
+}
 
-    if (showAddDialog) {
-        AddFlashItemDialog(
-            onDismiss = { showAddDialog = false },
-            onAdd = { title, description ->
-                session.userId?.let { userId ->
-                    homeViewModel.addItem(userId, title, description)
-                }
-                showAddDialog = false
-            }
+@Composable
+private fun SectionTitle(
+    title: String,
+    actionText: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground
         )
+        if (actionText != null && onAction != null) {
+            TextButton(onClick = onAction) {
+                Text(actionText, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
 @Composable
-private fun StatPill(label: String, value: String) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White.copy(alpha = 0.16f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+private fun WordOfDayCard(
+    word: VocabWord,
+    onToggleLearned: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    FlashaHeroBanner {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.2f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "WORD OF THE DAY",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White
+                        )
+                    }
+                }
+
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        imageVector = if (word.isFavorite) {
+                            Icons.Rounded.Bookmark
+                        } else {
+                            Icons.Rounded.BookmarkBorder
+                        },
+                        contentDescription = "Save word",
+                        tint = Color.White
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = word.word,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color.White
+                )
+                Text(
+                    text = "${word.phonetic}  •  ${word.partOfSpeech}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
+
             Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                text = word.meaning,
+                style = MaterialTheme.typography.bodyLarge,
                 color = Color.White
             )
+
             Text(
-                text = label,
+                text = "\"${word.exampleSentence}\"",
+                style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                color = Color.White.copy(alpha = 0.86f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        text = word.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (word.isLearned) Color.White else Color.White.copy(alpha = 0.22f),
+                    modifier = Modifier.clickable(onClick = onToggleLearned)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (word.isLearned) {
+                                Icons.Rounded.CheckCircle
+                            } else {
+                                Icons.Rounded.RadioButtonUnchecked
+                            },
+                            contentDescription = null,
+                            tint = if (word.isLearned) FlashaBlue else Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (word.isLearned) "Learned" else "Mark learned",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = if (word.isLearned) FlashaBlue else Color.White
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    gradientColors: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(gradientColors))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color.White.copy(alpha = 0.2f),
+            modifier = Modifier.size(36.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.85f)
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1
             )
         }
     }
 }
 
 @Composable
-private fun FlashItemCard(
-    item: FlashItem,
-    onToggle: () -> Unit,
-    onDelete: () -> Unit,
+private fun DailyGoalCard(
+    learned: Int,
+    target: Int,
+    progress: Float
+) {
+    FlashaGlassCard(contentPadding = 18.dp, cornerRadius = 20.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(60.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxSize(),
+                    strokeWidth = 6.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.TrackChanges,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Daily Goal",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Text(
+                    text = "$learned of $target words mastered",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(99.dp)),
+                    color = MaterialTheme.colorScheme.secondary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    tint: Color,
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, FlashaGradients.cardBorder())
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun DailyChallengeCard(
+    challenge: DailyChallenge,
+    selectedOption: String?,
+    isCorrect: Boolean?,
+    onSelect: (String) -> Unit,
+    onRetry: () -> Unit
+) {
+    FlashaGlassCard(contentPadding = 18.dp, cornerRadius = 20.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Quiz,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Daily Challenge",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+                if (selectedOption != null) {
+                    TextButton(onClick = onRetry) {
+                        Text("Reset")
+                    }
+                }
+            }
+
+            Text(
+                text = "What does \"${challenge.word.word}\" mean?",
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            challenge.options.forEach { option ->
+                val isSelected = selectedOption == option
+                val isRightAnswer = option == challenge.correctMeaning
+
+                val bgColor = when {
+                    selectedOption != null && isSelected && isCorrect == true ->
+                        Color(0xFFDCFCE7)
+                    selectedOption != null && isSelected && isCorrect == false ->
+                        MaterialTheme.colorScheme.errorContainer
+                    selectedOption != null && isRightAnswer ->
+                        Color(0xFFDCFCE7)
+                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                }
+                val textColor = when {
+                    selectedOption != null && (isRightAnswer || (isSelected && isCorrect == true)) ->
+                        Color(0xFF166534)
+                    selectedOption != null && isSelected && isCorrect == false ->
+                        MaterialTheme.colorScheme.onErrorContainer
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = bgColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = selectedOption == null) { onSelect(option) }
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = textColor,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
+            if (isCorrect != null) {
+                Text(
+                    text = if (isCorrect) {
+                        "Spot on! \"${challenge.word.word}\" is now marked learned."
+                    } else {
+                        "Not quite — try again or explore it in Flashcards."
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isCorrect) Color(0xFF15803D) else MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryCard(
+    category: CategoryProgress,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(152.dp)
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)
-        ),
-        border = BorderStroke(1.dp, FlashaGradients.cardBorder()),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, FlashaGradients.cardBorder())
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${category.learnedCount}/${category.totalCount} learned",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LinearProgressIndicator(
+                progress = { category.progressFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(99.dp)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactWordRow(
+    word: VocabWord,
+    onToggleLearned: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, FlashaGradients.cardBorder())
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onToggle) {
+            IconButton(onClick = onToggleLearned) {
                 Icon(
-                    imageVector = if (item.isCompleted) {
+                    imageVector = if (word.isLearned) {
                         Icons.Rounded.CheckCircle
                     } else {
                         Icons.Rounded.RadioButtonUnchecked
                     },
-                    contentDescription = if (item.isCompleted) "Mark active" else "Mark completed",
-                    tint = if (item.isCompleted) {
+                    contentDescription = "Toggle learned",
+                    tint = if (word.isLearned) {
                         MaterialTheme.colorScheme.secondary
                     } else {
                         MaterialTheme.colorScheme.primary
@@ -367,89 +888,44 @@ private fun FlashItemCard(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    textDecoration = if (item.isCompleted) {
-                        TextDecoration.LineThrough
-                    } else {
-                        TextDecoration.None
-                    },
-                    color = if (item.isCompleted) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                if (item.description.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = item.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = word.word,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = word.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
+                Text(
+                    text = word.meaning,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onToggleFavorite) {
                 Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Delete item",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    imageVector = if (word.isFavorite) {
+                        Icons.Rounded.Bookmark
+                    } else {
+                        Icons.Rounded.BookmarkBorder
+                    },
+                    contentDescription = "Toggle bookmark",
+                    tint = if (word.isFavorite) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
         }
     }
-}
-
-@Composable
-private fun AddFlashItemDialog(
-    onDismiss: () -> Unit,
-    onAdd: (String, String) -> Unit
-) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var description by rememberSaveable { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        icon = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.NoteAdd,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = { Text("New Flash item") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlashaTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = "Title",
-                    placeholder = "Plan sprint goals"
-                )
-                FlashaTextField(
-                    value = description,
-                    onValueChange = { description = it },
-                    label = "Notes (optional)",
-                    placeholder = "Add a quick detail...",
-                    singleLine = false,
-                    maxLines = 3
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAdd(title, description) },
-                enabled = title.isNotBlank(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
 }

@@ -8,5 +8,8 @@ sealed class Route(val path: String) {
     data object ForgotPassword : Route("forgot_password")
     data object GuestLogin : Route("guest_login")
     data object Home : Route("home")
+    data object Flashcards : Route("flashcards")
+    data object Dictionary : Route("dictionary")
+    data object Quiz : Route("quiz")
     data object Profile : Route("profile")
 }

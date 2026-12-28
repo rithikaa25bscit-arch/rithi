@@ -29,3 +29,32 @@ sealed interface AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>
     data class Error(val message: String) : AuthResult<Nothing>
 }
+
+data class VocabWord(
+    val id: Long,
+    val word: String,
+    val phonetic: String,
+    val partOfSpeech: String,
+    val meaning: String,
+    val exampleSentence: String,
+    val category: String,
+    val difficulty: Int,
+    val isLearned: Boolean,
+    val isFavorite: Boolean,
+    val lastStudiedAt: Long
+)
+
+data class CategoryProgress(
+    val name: String,
+    val totalCount: Int,
+    val learnedCount: Int
+) {
+    val progressFraction: Float
+        get() = if (totalCount == 0) 0f else learnedCount.toFloat() / totalCount.toFloat()
+}
+
+data class DailyChallenge(
+    val word: VocabWord,
+    val options: List<String>,
+    val correctMeaning: String
+)

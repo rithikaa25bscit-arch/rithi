@@ -14,12 +14,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.flasha.app.ui.screens.DictionaryScreen
+import com.flasha.app.ui.screens.FlashcardsScreen
 import com.flasha.app.ui.screens.ForgotPasswordScreen
 import com.flasha.app.ui.screens.GuestLoginScreen
 import com.flasha.app.ui.screens.HomeScreen
 import com.flasha.app.ui.screens.LoginScreen
 import com.flasha.app.ui.screens.OnboardingScreen
 import com.flasha.app.ui.screens.ProfileScreen
+import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
 import com.flasha.app.ui.screens.SplashScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
@@ -53,7 +56,14 @@ fun FlashaNavGraph(
                     popUpTo(0) { inclusive = true }
                 }
             }
-        } else if (currentRoute == Route.Home.path || currentRoute == Route.Profile.path) {
+        } else if (currentRoute in setOf(
+                Route.Home.path,
+                Route.Flashcards.path,
+                Route.Dictionary.path,
+                Route.Quiz.path,
+                Route.Profile.path
+            )
+        ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
             }
@@ -179,7 +189,37 @@ fun FlashaNavGraph(
                 homeViewModel = homeViewModel,
                 onOpenProfile = {
                     navController.navigate(Route.Profile.path)
+                },
+                onOpenFlashcards = {
+                    navController.navigate(Route.Flashcards.path)
+                },
+                onOpenDictionary = {
+                    navController.navigate(Route.Dictionary.path)
+                },
+                onOpenQuiz = {
+                    navController.navigate(Route.Quiz.path)
                 }
+            )
+        }
+
+        composable(Route.Flashcards.path) {
+            FlashcardsScreen(
+                homeViewModel = homeViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Route.Dictionary.path) {
+            DictionaryScreen(
+                homeViewModel = homeViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Route.Quiz.path) {
+            QuizScreen(
+                homeViewModel = homeViewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
