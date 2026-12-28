@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -90,7 +91,9 @@ fun DictionaryScreen(
     onOpenWordDetail: (Long) -> Unit = {}
 ) {
     val state by dictionaryViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var showImportDialog by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -110,6 +113,15 @@ fun DictionaryScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showImportDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDownload,
+                            contentDescription = "Expand or import vocabulary dataset",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             )
@@ -421,6 +433,21 @@ fun DictionaryScreen(
                     category = category
                 )
                 showAddDialog = false
+            }
+        )
+    }
+
+    if (showImportDialog) {
+        ImportDatasetDialog(
+            isLoading = state.isApiSearching,
+            onDismiss = { showImportDialog = false },
+            onImportOfflinePack = {
+                dictionaryViewModel.importBundledExpansionPack(context)
+                showImportDialog = false
+            },
+            onImportJson = { rawJson ->
+                dictionaryViewModel.importFromJson(rawJson)
+                showImportDialog = false
             }
         )
     }
@@ -745,6 +772,70 @@ private fun AddCustomWordDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun ImportDatasetDialog(
+    isLoading: Boolean,
+    onDismiss: () -> Unit,
+    onImportOfflinePack: () -> Unit,
+    onImportJson: (String) -> Unit
+) {
+    var jsonInput by rememberSaveable { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("Expand Vocabulary Dataset") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Load the bundled offline expansion pack (12 extra words across all categories) or paste a JSON array.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                FlashaGradientButton(
+                    text = "Load Offline Expansion Pack",
+                    onClick = onImportOfflinePack,
+                    isLoading = isLoading,
+                    leadingIcon = Icons.Rounded.CloudDownload
+                )
+
+                FlashaTextField(
+                    value = jsonInput,
+                    onValueChange = { jsonInput = it },
+                    label = "Paste JSON dataset (optional)",
+                    placeholder = "[{\"word\":\"...\",\"meaning\":\"...\"}]",
+                    singleLine = false,
+                    maxLines = 5
+                )
+
+                Text(
+                    text = "Missing optional fields stay blank — FLASHA never invents definitions or examples.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onImportJson(jsonInput) },
+                enabled = jsonInput.isNotBlank() && !isLoading,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Import JSON")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
             }
         }
     )

@@ -1,7 +1,9 @@
 package com.flasha.app.ui.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flasha.app.data.local.VocabularyImporter
 import com.flasha.app.data.remote.DictionaryApiService
 import com.flasha.app.domain.model.VocabWord
 import com.flasha.app.domain.repository.VocabRepository
@@ -151,7 +153,9 @@ class DictionaryViewModel(
         synonyms: String,
         antonyms: String,
         example: String,
-        category: String
+        category: String,
+        phonetic: String = "",
+        difficulty: Int = 2
     ) {
         val cleanWord = word.trim().replaceFirstChar { it.uppercase() }
         if (cleanWord.isBlank() || meaning.isBlank()) return
@@ -160,23 +164,51 @@ class DictionaryViewModel(
                 VocabWord(
                     id = 0L,
                     word = cleanWord,
-                    phonetic = "",
-                    partOfSpeech = partOfSpeech.ifBlank { "Noun" },
+                    phonetic = phonetic.trim(),
+                    partOfSpeech = partOfSpeech.trim(),
                     meaning = meaning.trim(),
                     definition = definition.trim().ifBlank { meaning.trim() },
                     synonyms = synonyms.trim(),
                     antonyms = antonyms.trim(),
-                    exampleSentence = example.trim().ifBlank {
-                        "Practice using \"$cleanWord\" in conversation."
-                    },
-                    category = category.ifBlank { "Custom" },
-                    difficulty = 2,
+                    exampleSentence = example.trim(),
+                    category = category.trim().ifBlank { "Custom" },
+                    difficulty = difficulty.coerceIn(1, 3),
                     isLearned = false,
                     isFavorite = false,
                     lastStudiedAt = 0L
                 )
             )
             _apiState.value = false to "Added \"$cleanWord\" to your local dictionary."
+        }
+    }
+
+    fun importBundledExpansionPack(context: Context) {
+        viewModelScope.launch {
+            _apiState.value = true to null
+            val result = VocabularyImporter.loadBundledExpansionPack(context)
+            if (result.errorMessage != null) {
+                _apiState.value = false to result.errorMessage
+            } else {
+                vocabRepository.importWords(result.words)
+                val skippedNote = if (result.skippedCount > 0) " (${result.skippedCount} skipped)" else ""
+                _apiState.value = false to "Offline pack imported: ${result.words.size} words ready$skippedNote."
+            }
+        }
+    }
+
+    fun importFromJson(rawJson: String) {
+        viewModelScope.launch {
+            _apiState.value = true to null
+            val result = VocabularyImporter.parseJsonDataset(rawJson)
+            if (result.errorMessage != null) {
+                _apiState.value = false to result.errorMessage
+            } else if (result.words.isEmpty()) {
+                _apiState.value = false to "No valid entries found (each item needs a word and meaning/definition)."
+            } else {
+                vocabRepository.importWords(result.words)
+                val skippedNote = if (result.skippedCount > 0) " (${result.skippedCount} skipped)" else ""
+                _apiState.value = false to "Imported ${result.words.size} words into Room$skippedNote."
+            }
         }
     }
 
@@ -192,8 +224,8 @@ class DictionaryViewModel(
                     vocabRepository.recordSearch(fetched.word)
                     _apiState.value = false to "Imported \"${fetched.word}\" from dictionary API."
                 },
-                onFailure = {
-                    _apiState.value = false to "Offline or word unavailable online. Add it manually using +."
+                onFailure = { error ->
+                    _apiState.value = false to (error.message ?: "Offline or word unavailable online. Add it manually using +.")
                 }
             )
         }

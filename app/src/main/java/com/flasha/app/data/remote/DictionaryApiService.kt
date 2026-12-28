@@ -13,8 +13,7 @@ import java.net.URLEncoder
  * (https://api.dictionaryapi.dev/api/v2/entries/en/{word}).
  *
  * Offline-first: DictionaryScreen queries the local Room database immediately.
- * Call [fetchWordDefinition] when network permission is enabled and the user wants
- * to expand the local dataset from the online dictionary API.
+ * Missing API fields are left blank instead of inventing placeholder definitions or examples.
  */
 object DictionaryApiService {
 
@@ -46,20 +45,27 @@ object DictionaryApiService {
     internal fun parseFirstEntry(jsonBody: String, fallbackWord: String): VocabWord {
         val root = JSONArray(jsonBody)
         val entry = root.getJSONObject(0)
-        val word = entry.optString("word", fallbackWord).replaceFirstChar { it.uppercase() }
-        val phonetic = entry.optString("phonetic", "")
+        val word = entry.optString("word", fallbackWord).trim().replaceFirstChar { it.uppercase() }
+        if (word.isBlank()) {
+            error("Dictionary API returned an empty word entry.")
+        }
+
+        val phonetic = entry.optString("phonetic", "").trim()
         val meanings = entry.optJSONArray("meanings")
         val firstMeaning = meanings?.optJSONObject(0)
-        val partOfSpeech = firstMeaning?.optString("partOfSpeech", "Noun")
-            ?.replaceFirstChar { it.uppercase() } ?: "Noun"
+        val partOfSpeech = firstMeaning?.optString("partOfSpeech", "")
+            ?.trim()
+            ?.replaceFirstChar { it.uppercase() }
+            .orEmpty()
         val definitions = firstMeaning?.optJSONArray("definitions")
         val firstDef = definitions?.optJSONObject(0)
-        val definitionText = firstDef?.optString("definition", "No definition available.")
-            ?: "No definition available."
-        val example = firstDef?.optString("example", "")?.ifBlank {
-            "Use \"$word\" in a sentence to remember its meaning."
-        } ?: "Use \"$word\" in a sentence to remember its meaning."
+        val definitionText = firstDef?.optString("definition", "")?.trim().orEmpty()
+        if (definitionText.isBlank()) {
+            error("Dictionary API did not provide a definition for \"$word\".")
+        }
 
+        // Preserve empty string if the API does not supply an example; never invent one.
+        val example = firstDef?.optString("example", "")?.trim().orEmpty()
         val synonyms = firstMeaning?.optJSONArray("synonyms")?.toCommaString().orEmpty()
         val antonyms = firstMeaning?.optJSONArray("antonyms")?.toCommaString().orEmpty()
 
@@ -73,7 +79,7 @@ object DictionaryApiService {
             synonyms = synonyms,
             antonyms = antonyms,
             exampleSentence = example,
-            category = "Custom",
+            category = "Imported",
             difficulty = 2,
             isLearned = false,
             isFavorite = false,
@@ -84,7 +90,7 @@ object DictionaryApiService {
     private fun JSONArray.toCommaString(): String {
         val list = mutableListOf<String>()
         for (i in 0 until minOf(length(), 5)) {
-            val value = optString(i)
+            val value = optString(i).trim()
             if (value.isNotBlank()) list.add(value.replaceFirstChar { it.uppercase() })
         }
         return list.joinToString(", ")
