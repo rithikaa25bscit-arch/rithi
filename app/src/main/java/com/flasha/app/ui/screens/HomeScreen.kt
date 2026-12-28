@@ -90,7 +90,8 @@ fun HomeScreen(
     onOpenQuiz: () -> Unit,
     onOpenWordDetail: (Long) -> Unit = {},
     onOpenCategories: () -> Unit = {},
-    onOpenModes: () -> Unit = {}
+    onOpenModes: () -> Unit = {},
+    onOpenSentenceBuilder: () -> Unit = {}
 ) {
     val state by homeViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -392,8 +393,8 @@ fun HomeScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 SectionTitle(
                                     title = "Continue learning",
-                                    actionText = "Study cards",
-                                    onAction = onOpenFlashcards
+                                    actionText = "Sentence Builder",
+                                    onAction = onOpenSentenceBuilder
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     state.continueLearning.forEach { word ->

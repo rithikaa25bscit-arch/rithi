@@ -10,6 +10,7 @@ sealed class Route(val path: String) {
     data object Home : Route("home")
     data object Categories : Route("categories")
     data object LearningModes : Route("learning_modes")
+    data object SentenceBuilder : Route("sentence_builder")
     data object Flashcards : Route("flashcards")
     data object Dictionary : Route("dictionary")
     data object WordDetail : Route("word_detail/{wordId}") {

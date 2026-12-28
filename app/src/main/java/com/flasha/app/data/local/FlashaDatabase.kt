@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.flasha.app.data.local.dao.CompletedSentenceDao
 import com.flasha.app.data.local.dao.FlashItemDao
 import com.flasha.app.data.local.dao.SearchHistoryDao
 import com.flasha.app.data.local.dao.UserDao
 import com.flasha.app.data.local.dao.VocabDao
+import com.flasha.app.data.local.entity.CompletedSentenceEntity
 import com.flasha.app.data.local.entity.FlashItemEntity
 import com.flasha.app.data.local.entity.SearchHistoryEntity
 import com.flasha.app.data.local.entity.UserEntity
@@ -18,9 +20,10 @@ import com.flasha.app.data.local.entity.VocabWordEntity
         UserEntity::class,
         FlashItemEntity::class,
         VocabWordEntity::class,
-        SearchHistoryEntity::class
+        SearchHistoryEntity::class,
+        CompletedSentenceEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class FlashaDatabase : RoomDatabase() {
@@ -29,6 +32,7 @@ abstract class FlashaDatabase : RoomDatabase() {
     abstract fun flashItemDao(): FlashItemDao
     abstract fun vocabDao(): VocabDao
     abstract fun searchHistoryDao(): SearchHistoryDao
+    abstract fun completedSentenceDao(): CompletedSentenceDao
 
     companion object {
         private const val DB_NAME = "flasha.db"

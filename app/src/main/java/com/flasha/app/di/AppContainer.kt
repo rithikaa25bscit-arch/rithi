@@ -27,4 +27,6 @@ class AppContainer(context: Context) {
         vocabDao = database.vocabDao(),
         searchHistoryDao = database.searchHistoryDao()
     )
+
+    val completedSentenceDao = database.completedSentenceDao()
 }

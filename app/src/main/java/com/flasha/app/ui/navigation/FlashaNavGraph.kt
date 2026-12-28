@@ -41,6 +41,7 @@ import com.flasha.app.ui.screens.OnboardingScreen
 import com.flasha.app.ui.screens.ProfileScreen
 import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
+import com.flasha.app.ui.screens.SentenceBuilderScreen
 import com.flasha.app.ui.screens.SplashScreen
 import com.flasha.app.ui.screens.WordDetailsScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
@@ -102,7 +103,8 @@ fun FlashaNavGraph(
         } else if (activeRoute in topLevelRoutes ||
             activeRoute == Route.WordDetail.path ||
             activeRoute == Route.Categories.path ||
-            activeRoute == Route.LearningModes.path
+            activeRoute == Route.LearningModes.path ||
+            activeRoute == Route.SentenceBuilder.path
         ) {
             navController.navigate(Route.Login.path) {
                 popUpTo(0) { inclusive = true }
@@ -266,7 +268,17 @@ fun FlashaNavGraph(
                         },
                         onOpenModes = {
                             navController.navigate(Route.LearningModes.path)
+                        },
+                        onOpenSentenceBuilder = {
+                            navController.navigate(Route.SentenceBuilder.path)
                         }
+                    )
+                }
+
+                composable(Route.SentenceBuilder.path) {
+                    SentenceBuilderScreen(
+                        homeViewModel = homeViewModel,
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
 

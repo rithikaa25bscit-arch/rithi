@@ -3,6 +3,8 @@ package com.flasha.app.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flasha.app.data.datastore.SessionPreferences
+import com.flasha.app.data.local.dao.CompletedSentenceDao
+import com.flasha.app.data.local.entity.CompletedSentenceEntity
 import com.flasha.app.domain.model.CategoryProgress
 import com.flasha.app.domain.model.DailyChallenge
 import com.flasha.app.domain.model.LearningMode
@@ -42,8 +44,36 @@ data class HomeDashboardUiState(
 
 class HomeViewModel(
     private val vocabRepository: VocabRepository,
-    private val sessionPreferences: SessionPreferences
+    private val sessionPreferences: SessionPreferences,
+    private val completedSentenceDao: CompletedSentenceDao
 ) : ViewModel() {
+
+    val completedSentences: StateFlow<List<CompletedSentenceEntity>> =
+        completedSentenceDao.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveCompletedSentence(word: VocabWord, sentence: String) {
+        val clean = sentence.trim()
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            completedSentenceDao.insert(
+                CompletedSentenceEntity(
+                    wordId = word.id,
+                    word = word.word,
+                    sentence = clean
+                )
+            )
+            if (!word.isLearned) {
+                vocabRepository.setLearned(word.id, true)
+            }
+        }
+    }
+
+    fun deleteCompletedSentence(id: Long) {
+        viewModelScope.launch {
+            completedSentenceDao.deleteById(id)
+        }
+    }
 
     private val _searchQuery = MutableStateFlow("")
     private val _selectedChallengeOption = MutableStateFlow<String?>(null)
