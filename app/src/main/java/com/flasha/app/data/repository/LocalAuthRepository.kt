@@ -17,6 +17,7 @@ class LocalAuthRepository(
 
     override val sessionFlow: Flow<AuthSession> = sessionPreferences.sessionFlow
     override val darkModeFlow: Flow<Boolean> = sessionPreferences.darkModeFlow
+    override val onboardingCompletedFlow: Flow<Boolean> = sessionPreferences.onboardingCompletedFlow
 
     override suspend fun register(
         fullName: String,
@@ -108,6 +109,10 @@ class LocalAuthRepository(
 
     override suspend fun setDarkMode(enabled: Boolean) {
         sessionPreferences.setDarkMode(enabled)
+    }
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        sessionPreferences.setOnboardingCompleted(completed)
     }
 
     private fun UserEntity.toDomain(): User = User(

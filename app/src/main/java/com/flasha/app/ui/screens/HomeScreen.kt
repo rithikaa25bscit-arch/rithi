@@ -20,13 +20,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -413,7 +413,7 @@ private fun AddFlashItemDialog(
         shape = RoundedCornerShape(24.dp),
         icon = {
             Icon(
-                imageVector = Icons.Rounded.NoteAdd,
+                imageVector = Icons.AutoMirrored.Rounded.NoteAdd,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )

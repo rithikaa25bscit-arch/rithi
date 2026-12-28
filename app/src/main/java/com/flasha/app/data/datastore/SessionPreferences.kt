@@ -25,6 +25,7 @@ class SessionPreferences(private val context: Context) {
         val EMAIL = stringPreferencesKey("email")
         val REMEMBER_ME = booleanPreferencesKey("remember_me")
         val DARK_MODE = booleanPreferencesKey("dark_mode")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -41,6 +42,10 @@ class SessionPreferences(private val context: Context) {
 
     val darkModeFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.DARK_MODE] ?: false
+    }
+
+    val onboardingCompletedFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
     suspend fun saveSession(
@@ -76,6 +81,12 @@ class SessionPreferences(private val context: Context) {
     suspend fun setDarkMode(enabled: Boolean) {
         context.flashaDataStore.edit { prefs ->
             prefs[Keys.DARK_MODE] = enabled
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.ONBOARDING_COMPLETED] = completed
         }
     }
 }

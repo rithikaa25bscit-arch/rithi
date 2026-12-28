@@ -19,9 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.AlertDialog
@@ -311,7 +311,7 @@ private fun LoginFormSection(
                     text = "Sign in",
                     onClick = onSubmit,
                     isLoading = isLoading,
-                    leadingIcon = Icons.Rounded.Login
+                    leadingIcon = Icons.AutoMirrored.Rounded.Login
                 )
             }
         }

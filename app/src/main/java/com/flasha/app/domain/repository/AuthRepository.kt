@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 interface AuthRepository {
     val sessionFlow: Flow<AuthSession>
     val darkModeFlow: Flow<Boolean>
+    val onboardingCompletedFlow: Flow<Boolean>
 
     suspend fun register(
         fullName: String,
@@ -28,4 +29,5 @@ interface AuthRepository {
 
     suspend fun logout()
     suspend fun setDarkMode(enabled: Boolean)
+    suspend fun setOnboardingCompleted(completed: Boolean)
 }

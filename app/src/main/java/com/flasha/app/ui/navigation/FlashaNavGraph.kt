@@ -1,5 +1,11 @@
 package com.flasha.app.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,8 +16,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.flasha.app.ui.screens.HomeScreen
 import com.flasha.app.ui.screens.LoginScreen
+import com.flasha.app.ui.screens.OnboardingScreen
 import com.flasha.app.ui.screens.ProfileScreen
 import com.flasha.app.ui.screens.RegisterScreen
+import com.flasha.app.ui.screens.SplashScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
 import com.flasha.app.ui.viewmodel.HomeViewModel
 import com.flasha.app.ui.viewmodel.ProfileViewModel
@@ -24,11 +32,14 @@ fun FlashaNavGraph(
     navController: NavHostController = rememberNavController()
 ) {
     val session by authViewModel.session.collectAsStateWithLifecycle()
+    val onboardingCompleted by authViewModel.onboardingCompleted.collectAsStateWithLifecycle()
 
     LaunchedEffect(session.isLoggedIn) {
         val currentRoute = navController.currentDestination?.route
+        if (currentRoute == Route.Splash.path) return@LaunchedEffect
+
         if (session.isLoggedIn) {
-            if (currentRoute == Route.Login.path || currentRoute == Route.Register.path || currentRoute == null) {
+            if (currentRoute == Route.Login.path || currentRoute == Route.Register.path || currentRoute == Route.Onboarding.path) {
                 navController.navigate(Route.Home.path) {
                     popUpTo(0) { inclusive = true }
                 }
@@ -42,8 +53,63 @@ fun FlashaNavGraph(
 
     NavHost(
         navController = navController,
-        startDestination = if (session.isLoggedIn) Route.Home.path else Route.Login.path
+        startDestination = Route.Splash.path,
+        enterTransition = {
+            fadeIn(animationSpec = tween(380)) +
+                slideInHorizontally(animationSpec = tween(380)) { it / 10 }
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(320)) +
+                slideOutHorizontally(animationSpec = tween(320)) { -it / 10 }
+        },
+        popEnterTransition = {
+            fadeIn(animationSpec = tween(360)) +
+                slideInHorizontally(animationSpec = tween(360)) { -it / 10 }
+        },
+        popExitTransition = {
+            fadeOut(animationSpec = tween(300)) +
+                slideOutHorizontally(animationSpec = tween(300)) { it / 10 }
+        }
     ) {
+        composable(
+            route = Route.Splash.path,
+            exitTransition = {
+                fadeOut(animationSpec = tween(550)) +
+                    scaleOut(targetScale = 1.08f, animationSpec = tween(550))
+            }
+        ) {
+            SplashScreen(
+                onFinished = {
+                    val destination = when {
+                        session.isLoggedIn -> Route.Home.path
+                        onboardingCompleted -> Route.Login.path
+                        else -> Route.Onboarding.path
+                    }
+                    navController.navigate(destination) {
+                        popUpTo(Route.Splash.path) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Route.Onboarding.path,
+            enterTransition = {
+                fadeIn(animationSpec = tween(550)) +
+                    slideInHorizontally(animationSpec = tween(550)) { it / 12 }
+            }
+        ) {
+            OnboardingScreen(
+                onGetStarted = {
+                    authViewModel.completeOnboarding()
+                    val next = if (session.isLoggedIn) Route.Home.path else Route.Login.path
+                    navController.navigate(next) {
+                        popUpTo(Route.Onboarding.path) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Route.Login.path) {
             LoginScreen(
                 authViewModel = authViewModel,

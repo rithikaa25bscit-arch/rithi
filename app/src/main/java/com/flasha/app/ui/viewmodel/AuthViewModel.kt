@@ -30,6 +30,19 @@ class AuthViewModel(
             initialValue = AuthSession()
         )
 
+    val onboardingCompleted: StateFlow<Boolean> = authRepository.onboardingCompletedFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            authRepository.setOnboardingCompleted(true)
+        }
+    }
+
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
