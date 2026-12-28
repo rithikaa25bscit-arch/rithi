@@ -1,5 +1,10 @@
 package com.flasha.app.ui.screens
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,9 +58,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flasha.app.data.notifications.FlashaNotificationHelper
 import com.flasha.app.ui.components.FlashaGlassCard
 import com.flasha.app.ui.components.FlashaGradients
 import com.flasha.app.ui.components.FlashaOutlinedButton
@@ -78,8 +86,54 @@ fun SettingsScreen(
     val speechSpeed by profileViewModel.speechSpeed.collectAsStateWithLifecycle()
     val dailyGoal by profileViewModel.dailyGoal.collectAsStateWithLifecycle()
     val notifications by profileViewModel.notificationsEnabled.collectAsStateWithLifecycle()
+    val reminderHour by profileViewModel.reminderHour.collectAsStateWithLifecycle()
+    val reminderMinute by profileViewModel.reminderMinute.collectAsStateWithLifecycle()
+    val goalReminder by profileViewModel.goalReminderEnabled.collectAsStateWithLifecycle()
+    val challengeReminder by profileViewModel.challengeReminderEnabled.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     var statusBanner by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val scheduleCurrent: (Int, Int, Boolean, Boolean, Int) -> Unit = { h, m, goalOn, chalOn, goalVal ->
+        FlashaNotificationHelper.scheduleDailyReminder(
+            context = context,
+            hour = h,
+            minute = m,
+            goalReminder = goalOn,
+            challengeReminder = chalOn,
+            dailyGoal = goalVal
+        )
+        val formatted = String.format("%02d:%02d", h, m)
+        statusBanner = "Daily reminder scheduled for $formatted."
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            profileViewModel.setNotificationsEnabled(true)
+            scheduleCurrent(reminderHour, reminderMinute, goalReminder, challengeReminder, dailyGoal)
+        } else {
+            profileViewModel.setNotificationsEnabled(false)
+            FlashaNotificationHelper.cancelDailyReminder(context)
+            statusBanner = "Notification permission denied. Enable it in system settings to get reminders."
+        }
+    }
+
+    val openTimePicker = {
+        TimePickerDialog(
+            context,
+            { _, pickedHour, pickedMinute ->
+                profileViewModel.setReminderTime(pickedHour, pickedMinute)
+                if (notifications && FlashaNotificationHelper.hasNotificationPermission(context)) {
+                    scheduleCurrent(pickedHour, pickedMinute, goalReminder, challengeReminder, dailyGoal)
+                }
+            },
+            reminderHour,
+            reminderMinute,
+            true
+        ).show()
+    }
     var confirmClearHistory by rememberSaveable { mutableStateOf(false) }
     var confirmResetProgress by rememberSaveable { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
@@ -186,8 +240,92 @@ fun SettingsScreen(
                                 SettingsGroupHeader(Icons.Rounded.Notifications, "Study Reminders")
                                 Switch(
                                     checked = notifications,
-                                    onCheckedChange = { profileViewModel.setNotificationsEnabled(it) }
+                                    onCheckedChange = { enabled ->
+                                        if (enabled) {
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                !FlashaNotificationHelper.hasNotificationPermission(context)
+                                            ) {
+                                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            } else {
+                                                profileViewModel.setNotificationsEnabled(true)
+                                                scheduleCurrent(reminderHour, reminderMinute, goalReminder, challengeReminder, dailyGoal)
+                                            }
+                                        } else {
+                                            profileViewModel.setNotificationsEnabled(false)
+                                            FlashaNotificationHelper.cancelDailyReminder(context)
+                                            statusBanner = "Daily reminders cancelled."
+                                        }
+                                    }
                                 )
+                            }
+
+                            if (notifications) {
+                                val formattedTime = String.format("%02d:%02d", reminderHour, reminderMinute)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = openTimePicker)
+                                        .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Schedule,
+                                            contentDescription = "Reminder time",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "Reminder time",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                    Text(
+                                        text = formattedTime,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Learning goal reminder", style = MaterialTheme.typography.bodyMedium)
+                                    Switch(
+                                        checked = goalReminder,
+                                        onCheckedChange = { enabled ->
+                                            profileViewModel.setGoalReminderEnabled(enabled)
+                                            if (FlashaNotificationHelper.hasNotificationPermission(context)) {
+                                                scheduleCurrent(reminderHour, reminderMinute, enabled, challengeReminder, dailyGoal)
+                                            }
+                                        }
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Daily challenge reminder", style = MaterialTheme.typography.bodyMedium)
+                                    Switch(
+                                        checked = challengeReminder,
+                                        onCheckedChange = { enabled ->
+                                            profileViewModel.setChallengeReminderEnabled(enabled)
+                                            if (FlashaNotificationHelper.hasNotificationPermission(context)) {
+                                                scheduleCurrent(reminderHour, reminderMinute, goalReminder, enabled, dailyGoal)
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

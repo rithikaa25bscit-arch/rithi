@@ -33,6 +33,18 @@ class ProfileViewModel(
     val notificationsEnabled: StateFlow<Boolean> = sessionPreferences.notificationsEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val reminderHour: StateFlow<Int> = sessionPreferences.reminderHourFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 19)
+
+    val reminderMinute: StateFlow<Int> = sessionPreferences.reminderMinuteFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val goalReminderEnabled: StateFlow<Boolean> = sessionPreferences.goalReminderEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val challengeReminderEnabled: StateFlow<Boolean> = sessionPreferences.challengeReminderEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     val learningLevel: StateFlow<String> = sessionPreferences.learningLevelFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "Beginner")
 
@@ -72,6 +84,24 @@ class ProfileViewModel(
     fun setDailyGoal(goal: Int) {
         viewModelScope.launch {
             sessionPreferences.setDailyGoal(goal)
+        }
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            sessionPreferences.setReminderTime(hour, minute)
+        }
+    }
+
+    fun setGoalReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.setGoalReminderEnabled(enabled)
+        }
+    }
+
+    fun setChallengeReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.setChallengeReminderEnabled(enabled)
         }
     }
 

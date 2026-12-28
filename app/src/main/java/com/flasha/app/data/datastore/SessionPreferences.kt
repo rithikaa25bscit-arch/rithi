@@ -38,6 +38,10 @@ class SessionPreferences(private val context: Context) {
         val TEXT_SIZE = stringPreferencesKey("text_size") // "small", "normal", "large"
         val SPEECH_SPEED = stringPreferencesKey("speech_speed") // "slow", "normal", "fast"
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val REMINDER_MINUTE = intPreferencesKey("reminder_minute")
+        val GOAL_REMINDER_ENABLED = booleanPreferencesKey("goal_reminder_enabled")
+        val CHALLENGE_REMINDER_ENABLED = booleanPreferencesKey("challenge_reminder_enabled")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -100,6 +104,22 @@ class SessionPreferences(private val context: Context) {
 
     val notificationsEnabledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.NOTIFICATIONS_ENABLED] ?: true
+    }
+
+    val reminderHourFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.REMINDER_HOUR] ?: 19
+    }
+
+    val reminderMinuteFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.REMINDER_MINUTE] ?: 0
+    }
+
+    val goalReminderEnabledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.GOAL_REMINDER_ENABLED] ?: true
+    }
+
+    val challengeReminderEnabledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.CHALLENGE_REMINDER_ENABLED] ?: true
     }
 
     suspend fun saveSession(
@@ -201,6 +221,25 @@ class SessionPreferences(private val context: Context) {
     suspend fun setDailyGoal(goal: Int) {
         context.flashaDataStore.edit { prefs ->
             prefs[Keys.DAILY_GOAL] = goal.coerceIn(1, 50)
+        }
+    }
+
+    suspend fun setReminderTime(hour: Int, minute: Int) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.REMINDER_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.REMINDER_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setGoalReminderEnabled(enabled: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.GOAL_REMINDER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setChallengeReminderEnabled(enabled: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.CHALLENGE_REMINDER_ENABLED] = enabled
         }
     }
 }
