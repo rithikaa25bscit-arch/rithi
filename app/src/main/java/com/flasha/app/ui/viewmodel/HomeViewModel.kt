@@ -2,6 +2,7 @@ package com.flasha.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flasha.app.data.datastore.SessionPreferences
 import com.flasha.app.domain.model.CategoryProgress
 import com.flasha.app.domain.model.DailyChallenge
 import com.flasha.app.domain.model.VocabWord
@@ -39,12 +40,25 @@ data class HomeDashboardUiState(
 }
 
 class HomeViewModel(
-    private val vocabRepository: VocabRepository
+    private val vocabRepository: VocabRepository,
+    private val sessionPreferences: SessionPreferences
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     private val _selectedChallengeOption = MutableStateFlow<String?>(null)
     private val _challengeCorrect = MutableStateFlow<Boolean?>(null)
+
+    val savedFlashcardIndex: StateFlow<Int> = sessionPreferences.flashcardIndexFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val savedFlashcardShuffled: StateFlow<Boolean> = sessionPreferences.flashcardShuffledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun saveFlashcardProgress(index: Int, shuffled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.saveFlashcardProgress(index, shuffled)
+        }
+    }
 
     init {
         viewModelScope.launch {

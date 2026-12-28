@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -27,6 +28,8 @@ class SessionPreferences(private val context: Context) {
         val REMEMBER_ME = booleanPreferencesKey("remember_me")
         val DARK_MODE = booleanPreferencesKey("dark_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val FLASHCARD_INDEX = intPreferencesKey("flashcard_index")
+        val FLASHCARD_SHUFFLED = booleanPreferencesKey("flashcard_shuffled")
     }
 
     val sessionFlow: Flow<AuthSession> = context.flashaDataStore.data.map { prefs ->
@@ -49,6 +52,14 @@ class SessionPreferences(private val context: Context) {
 
     val onboardingCompletedFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
+
+    val flashcardIndexFlow: Flow<Int> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.FLASHCARD_INDEX] ?: 0
+    }
+
+    val flashcardShuffledFlow: Flow<Boolean> = context.flashaDataStore.data.map { prefs ->
+        prefs[Keys.FLASHCARD_SHUFFLED] ?: false
     }
 
     suspend fun saveSession(
@@ -93,6 +104,13 @@ class SessionPreferences(private val context: Context) {
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.flashaDataStore.edit { prefs ->
             prefs[Keys.ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    suspend fun saveFlashcardProgress(index: Int, shuffled: Boolean) {
+        context.flashaDataStore.edit { prefs ->
+            prefs[Keys.FLASHCARD_INDEX] = index.coerceAtLeast(0)
+            prefs[Keys.FLASHCARD_SHUFFLED] = shuffled
         }
     }
 }
