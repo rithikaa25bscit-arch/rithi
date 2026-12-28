@@ -36,13 +36,22 @@ data class VocabWord(
     val phonetic: String,
     val partOfSpeech: String,
     val meaning: String,
+    val definition: String = meaning,
+    val synonyms: String = "",
+    val antonyms: String = "",
     val exampleSentence: String,
     val category: String,
     val difficulty: Int,
     val isLearned: Boolean,
     val isFavorite: Boolean,
     val lastStudiedAt: Long
-)
+) {
+    val synonymList: List<String>
+        get() = synonyms.split(",").map { it.trim() }.filter { it.isNotBlank() }
+
+    val antonymList: List<String>
+        get() = antonyms.split(",").map { it.trim() }.filter { it.isNotBlank() }
+}
 
 data class CategoryProgress(
     val name: String,

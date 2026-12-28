@@ -24,6 +24,7 @@ class AppContainer(context: Context) {
     )
 
     val vocabRepository: VocabRepository = RoomVocabRepository(
-        vocabDao = database.vocabDao()
+        vocabDao = database.vocabDao(),
+        searchHistoryDao = database.searchHistoryDao()
     )
 }

@@ -39,6 +39,7 @@ import com.flasha.app.ui.screens.QuizScreen
 import com.flasha.app.ui.screens.RegisterScreen
 import com.flasha.app.ui.screens.SplashScreen
 import com.flasha.app.ui.viewmodel.AuthViewModel
+import com.flasha.app.ui.viewmodel.DictionaryViewModel
 import com.flasha.app.ui.viewmodel.HomeViewModel
 import com.flasha.app.ui.viewmodel.ProfileViewModel
 
@@ -46,6 +47,7 @@ import com.flasha.app.ui.viewmodel.ProfileViewModel
 fun FlashaNavGraph(
     authViewModel: AuthViewModel,
     homeViewModel: HomeViewModel,
+    dictionaryViewModel: DictionaryViewModel,
     profileViewModel: ProfileViewModel,
     navController: NavHostController = rememberNavController()
 ) {
@@ -267,7 +269,7 @@ fun FlashaNavGraph(
                     exitTransition = { fadeOut(tween(200)) }
                 ) {
                     DictionaryScreen(
-                        homeViewModel = homeViewModel,
+                        dictionaryViewModel = dictionaryViewModel,
                         onNavigateBack = { navigateToTab(Route.Home.path) }
                     )
                 }

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flasha.app.ui.navigation.FlashaNavGraph
 import com.flasha.app.ui.theme.FlashaTheme
 import com.flasha.app.ui.viewmodel.AuthViewModel
+import com.flasha.app.ui.viewmodel.DictionaryViewModel
 import com.flasha.app.ui.viewmodel.FlashaViewModelFactory
 import com.flasha.app.ui.viewmodel.HomeViewModel
 import com.flasha.app.ui.viewmodel.ProfileViewModel
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val authViewModel: AuthViewModel = viewModel(factory = factory)
             val homeViewModel: HomeViewModel = viewModel(factory = factory)
+            val dictionaryViewModel: DictionaryViewModel = viewModel(factory = factory)
             val profileViewModel: ProfileViewModel = viewModel(factory = factory)
 
             val darkMode by profileViewModel.darkModeEnabled.collectAsStateWithLifecycle()
@@ -33,6 +35,7 @@ class MainActivity : ComponentActivity() {
                 FlashaNavGraph(
                     authViewModel = authViewModel,
                     homeViewModel = homeViewModel,
+                    dictionaryViewModel = dictionaryViewModel,
                     profileViewModel = profileViewModel
                 )
             }

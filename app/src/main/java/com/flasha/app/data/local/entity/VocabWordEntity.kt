@@ -20,6 +20,9 @@ data class VocabWordEntity(
     @ColumnInfo(name = "part_of_speech")
     val partOfSpeech: String,
     val meaning: String,
+    val definition: String = meaning,
+    val synonyms: String = "",
+    val antonyms: String = "",
     @ColumnInfo(name = "example_sentence")
     val exampleSentence: String,
     val category: String,

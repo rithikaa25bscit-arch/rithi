@@ -17,6 +17,9 @@ class FlashaViewModelFactory(
             modelClass.isAssignableFrom(HomeViewModel::class.java) -> {
                 HomeViewModel(container.vocabRepository) as T
             }
+            modelClass.isAssignableFrom(DictionaryViewModel::class.java) -> {
+                DictionaryViewModel(container.vocabRepository) as T
+            }
             modelClass.isAssignableFrom(ProfileViewModel::class.java) -> {
                 ProfileViewModel(container.authRepository) as T
             }
